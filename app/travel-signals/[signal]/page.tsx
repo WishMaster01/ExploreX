@@ -36,6 +36,12 @@ export async function generateMetadata({
     alternates: {
       canonical: `/travel-signals/${encodeURIComponent(signal.slug)}`,
     },
+    openGraph: {
+      type: "article",
+      title: `${signal.title} | ExploreX Travel Signals`,
+      description: signal.summary,
+      url: `/travel-signals/${encodeURIComponent(signal.slug)}`,
+    },
   };
 }
 

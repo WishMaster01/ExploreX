@@ -56,6 +56,18 @@ Do not report reminders as delivered: the current endpoint only selects due remi
 5. Catalog and RAG imports are operator-triggered. Validate the source/manifest first, apply once, then run the database check/evaluation scripts and inspect import reports. Keep the prior data snapshot available for recovery.
 6. If a future durable queue is introduced, document replay, poison-job inspection, duplicate suppression, retention and operator recovery before enabling producers.
 
+## Incident response
+
+The deployment owner must assign a primary incident commander and backup before beta; this repository does not identify people or provide an on-call rotation. Use the following response sequence for suspected data exposure, account takeover, provider abuse, or sustained outage:
+
+1. Acknowledge the alert in the designated incident channel, record start time, affected deployment/version, severity, and an incident lead. Do not copy credentials, request bodies, private itineraries, or raw tokens into tickets or chat.
+2. For suspected unauthorized access or secret exposure, restrict the affected route/provider or disable the compromised integration at the platform/provider control plane. Revoke exposed credentials and share links where applicable; preserve access logs and request IDs with restricted access.
+3. For an availability incident, check liveness/readiness, error and queue signals, database pooler, Arcjet, and the affected provider dashboard. Prefer rolling back application code to the last known-good deployment when the failure is code-caused. Avoid destructive database rollback; use a forward migration unless the approved restore plan calls for a write freeze and point-in-time restore.
+4. Notify affected users and required authorities through the organization's reviewed process. Applicable legal reporting duties, timing, and recipient scope require counsel; this runbook does not determine them.
+5. Confirm recovery using health probes and the affected authenticated user journey, monitor error/provider/quota/cost signals, and record what was changed. Schedule a post-incident review with corrective actions and owners.
+
+Before launch, rehearse this flow in staging, test alert delivery, confirm secret rotation and share-link revocation procedures, and add named contacts and escalation channels in the deployment's private runbook.
+
 ## Scaling guidance and current limits
 
 Start with multiple stateless web instances behind the platform load balancer only when traffic requires them. Keep session/auth state in Clerk, application data in PostgreSQL, and rate limits in Arcjet. Scale web instances based on request latency, CPU/memory, database pooler saturation and 5xx rate, not cache hit rate alone. Increase provider limits only after confirming aggregate quota and cost budgets.

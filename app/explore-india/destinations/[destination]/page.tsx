@@ -15,6 +15,22 @@ export async function generateMetadata({
     title: record
       ? `${record.city}, ${record.country} | ExploreX`
       : "Destination | ExploreX",
+    description: record
+      ? `Source-checked travel information for ${record.city}, ${record.country}. Review data provenance and current coverage.`
+      : "Source-checked destination information from ExploreX.",
+    alternates: {
+      canonical: `/explore-india/destinations/${encodeURIComponent(destination)}`,
+    },
+    openGraph: {
+      type: "website",
+      title: record
+        ? `${record.city}, ${record.country} | ExploreX`
+        : "Destination | ExploreX",
+      description: record
+        ? `Source-checked travel information for ${record.city}, ${record.country}.`
+        : "Source-checked destination information from ExploreX.",
+      url: `/explore-india/destinations/${encodeURIComponent(destination)}`,
+    },
   };
 }
 

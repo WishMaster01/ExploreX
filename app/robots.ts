@@ -6,20 +6,8 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: [
-        "/",
-        "/explore-india",
-        "/ai-features",
-        "/travel-signals/",
-        "/uncovered",
-      ],
-      disallow: [
-        "/admin",
-        "/create-new-trip",
-        "/saved-trips",
-        "/saved-cities",
-        "/api/",
-      ],
+      allow: ["/", "/explore-india", "/ai-features", "/travel-signals/"],
+      disallow: ["/api/"],
     },
     ...(siteUrl
       ? { sitemap: new URL("/sitemap.xml", siteUrl).toString() }

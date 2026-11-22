@@ -15,14 +15,37 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { category: id } = await params;
   const category = findExploreCategory(id);
-  const hasSourceBackedItems = category
+  const taxonomyHasSourceBackedItems = category
     ? getJaipurCategoryPlaces(category).length > 0
     : false;
+  let datasetAvailable = false;
+  if (taxonomyHasSourceBackedItems) {
+    try {
+      datasetAvailable = Boolean(await loadTravelDataset("jaipur-in"));
+    } catch {
+      datasetAvailable = false;
+    }
+  }
+  const hasSourceBackedItems = taxonomyHasSourceBackedItems && datasetAvailable;
   return {
     title: category
       ? `${category.name} in India | ExploreX`
       : "Travel theme | ExploreX",
     robots: { index: hasSourceBackedItems, follow: hasSourceBackedItems },
+    description: category?.description,
+    ...(category
+      ? {
+          alternates: {
+            canonical: `/explore-india/categories/${encodeURIComponent(id)}`,
+          },
+          openGraph: {
+            type: "website" as const,
+            title: `${category.name} in India | ExploreX`,
+            description: category.description,
+            url: `/explore-india/categories/${encodeURIComponent(id)}`,
+          },
+        }
+      : {}),
   };
 }
 

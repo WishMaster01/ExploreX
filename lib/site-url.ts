@@ -5,7 +5,8 @@ export function getPublicSiteUrl(): URL | null {
   try {
     const url = new URL(value);
     if (
-      (url.protocol !== "https:" && url.protocol !== "http:") ||
+      (url.protocol !== "https:" &&
+        !(process.env.NODE_ENV !== "production" && url.protocol === "http:")) ||
       url.username ||
       url.password
     )

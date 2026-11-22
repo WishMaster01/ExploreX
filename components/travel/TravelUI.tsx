@@ -327,7 +327,7 @@ export function AITravelCopilot() {
                     href="/sign-in"
                     className="block text-center text-xs font-bold text-teal-700"
                   >
-                    Sign in to use chat support
+                    Sign in to use the travel planning assistant
                   </Link>
                 )}
                 <Link
@@ -420,7 +420,7 @@ export function TravelFooter() {
                 "Smart Budget",
                 "Destination Intel",
                 "Packing Assistant",
-                "Chat Support",
+                "Travel Planning Assistant",
               ].map((label) => (
                 <Link
                   key={label}
@@ -534,7 +534,7 @@ export const quickFeatureCards = [
   {
     icon: <Route className="size-5" />,
     title: "Itinerary optimization",
-    text: "Restructure days by distance, opening hours, and crowd windows.",
+    text: "Sequence stops by distance and use opening hours only when a source provides them.",
   },
   {
     icon: <DollarSign className="size-5" />,

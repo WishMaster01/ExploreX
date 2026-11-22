@@ -11,6 +11,13 @@ import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
 export const metadata: Metadata = {
   title: "Explore India | ExploreX",
   description: "Browse India travel themes and source-checked destinations.",
+  alternates: { canonical: "/explore-india" },
+  openGraph: {
+    type: "website",
+    title: "Explore India | ExploreX",
+    description: "Browse India travel themes and source-checked destinations.",
+    url: "/explore-india",
+  },
 };
 
 export default async function ExploreIndiaPage({
@@ -53,7 +60,7 @@ export default async function ExploreIndiaPage({
             name="q"
             defaultValue={q}
             placeholder="Search verified destinations"
-            className="min-h-11 flex-1 rounded-lg border border-white/15 bg-white/5 px-4 text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-200"
+            className="min-h-11 flex-1 rounded-lg border border-white/15 bg-white/5 px-4 text-white placeholder:text-slate-500 focus-visible:outline focus-visible:outline-orange-200"
           />
           <button className="min-h-11 rounded-lg bg-orange-200 px-5 font-semibold text-slate-950">
             Search
@@ -97,7 +104,7 @@ export default async function ExploreIndiaPage({
               <Link
                 key={category.id}
                 href={`/explore-india/categories/${category.id}`}
-                className="rounded-2xl border border-white/10 bg-white/[0.035] p-6 hover:border-orange-200/40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-200"
+                className="rounded-2xl border border-white/10 bg-white/[0.035] p-6 hover:border-orange-200/40 focus-visible:outline focus-visible:outline-orange-200"
               >
                 <h2 className="text-lg font-semibold">{category.name}</h2>
                 <p className="mt-2 text-sm leading-6 text-slate-400">

@@ -19,6 +19,8 @@ Google's Places Text Search requires an explicit response field mask; the adapte
 
 Open-Meteo's public free API is limited to non-commercial usage; production therefore returns unavailable unless the customer API key is configured. Its data requires CC BY 4.0 attribution. See [Open-Meteo terms](https://open-meteo.com/en/terms) and [pricing and attribution](https://open-meteo.com/en/pricing). Frankfurter documents blended reference rates, data caveats, and commercial use at its [API documentation](https://frankfurter.dev/) and [data license](https://frankfurter.dev/license/).
 
+These published pages do not establish the application's account-specific contract, subscription eligibility, or legal right to use a source in a particular commercial product. Before beta, the provider owner must verify the active account terms, display attribution, retention rules, and quotas. In particular, Open-Meteo's free tier must not be used for commercial production; configure a suitable paid customer endpoint or keep weather unavailable. Google content must remain ephemeral except for explicitly permitted identifiers, with required attribution in the consuming UI. Frankfurter responses are reference rates, not transaction quotes, and upstream source terms still apply.
+
 ## Configuration
 
 Provider variables are validated by `lib/env.ts` and read only from server code:

@@ -8,12 +8,20 @@ import {
 } from "@/lib/data/india-explore";
 import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
 import rawManifest from "@/data/destinations/jaipur-in/manifest.json";
+import { getPublicSiteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
   title: "Explore India | ExploreX",
   description:
     "Plan thoughtful trips across India with source-backed destination information and an editable itinerary planner.",
   alternates: { canonical: "/" },
+  openGraph: {
+    type: "website",
+    title: "Explore India | ExploreX",
+    description:
+      "Plan thoughtful trips across India with source-backed destination information and an editable itinerary planner.",
+    url: "/",
+  },
 };
 
 export default async function Home() {
@@ -23,9 +31,23 @@ export default async function Home() {
   } catch {
     // The page keeps an honest degraded state if the curated dataset fails validation.
   }
+  const siteUrl = getPublicSiteUrl();
 
   return (
     <main className="min-h-screen overflow-hidden bg-[#080c12] pb-20 pt-24 text-slate-100">
+      {siteUrl ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "ExploreX",
+              url: siteUrl.toString(),
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
+      ) : null}
       <section className="relative mx-auto max-w-7xl px-5 pb-16 pt-14 sm:px-8 sm:pt-20 lg:px-12">
         <div className="pointer-events-none absolute -right-28 top-4 h-80 w-80 rounded-full bg-orange-400/10 blur-3xl" />
         <div className="relative max-w-3xl">

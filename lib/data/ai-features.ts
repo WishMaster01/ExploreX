@@ -68,7 +68,7 @@ export const aiFeatures: AiFeatureDefinition[] = [
   },
   {
     key: "chat-support",
-    title: "Travel Chat Support Agent",
+    title: "Travel Planning Assistant",
     shortTitle: "Chat support",
     description:
       "Answer trip-planning questions and route the user toward the right ExploreX workflow.",
@@ -76,7 +76,7 @@ export const aiFeatures: AiFeatureDefinition[] = [
       "What information do you need to create my trip?",
       "How should I compare two generated itineraries?",
     ],
-    systemPrompt: `You are ExploreX's Travel Chat Support Agent. Help users plan trips and understand ExploreX features. Be concise, ask one clarifying question when required, and route specialized questions to Route Optimization, Smart Budget, Destination Intelligence, or Packing Assistant. Do not claim bookings, live availability, live weather, live safety alerts, or actions you did not perform. Provide an actionable answer and a clear next step.`,
+    systemPrompt: `You are ExploreX's Travel Planning Assistant. Help users plan trips and understand ExploreX features. You are not a human support channel. Be concise, ask one clarifying question when required, and route specialized questions to Route Optimization, Smart Budget, Destination Intelligence, or Packing Assistant. Do not claim bookings, live availability, live weather, live safety alerts, or actions you did not perform. Provide an actionable answer and a clear next step.`,
   },
 ];
 
