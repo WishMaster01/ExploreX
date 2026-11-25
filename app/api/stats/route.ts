@@ -15,9 +15,9 @@ async function __route_GET() {
     return NextResponse.json({
       success: true,
       data: {
-        destinationsIndexed: destinations.length,
-        curatedCityGuides: exploreCities.length,
-        travelSignalsMonitored: signals.length,
+        destinationCatalogEntries: destinations.length,
+        unverifiedLegacyCityGuideEntries: exploreCities.length,
+        travelSignalGuides: signals.length,
       },
     });
   } catch (error) {

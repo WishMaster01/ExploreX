@@ -2,6 +2,8 @@
 
 This document describes the current Next.js/Node.js deployment boundary. The application is stateless for correctness; its small local caches and admission queues are performance/resource guards only. They do not coordinate instances or survive a restart.
 
+Audit status (2026-11-25): the procedures below are documented but were not exercised against a deployment. No isolated backup restore, staging migration rehearsal, production-like user journey, or alert-delivery test is recorded. No operational owners or on-call contacts are assigned in this repository; these are beta gates, not implied completion.
+
 ## Request and work boundaries
 
 | Work | Execution | Reason and limit |
@@ -49,7 +51,7 @@ Do not report reminders as delivered: the current endpoint only selects due remi
 
 ## Recovery and release procedure
 
-1. Check `/api/health/live` and `/api/health/ready`, then inspect provider status, database/pooler metrics, Arcjet configuration, and error logs.
+1. Before release, run `npm run lint`, `npm run typecheck`, `npm test`, `npm run prisma:validate`, and `npm run build`; run `npm run validate:production-env` in the deployment environment. The local audit passed code checks, but its production environment validation failed because required Clerk variables were absent. Check `/api/health/live` and `/api/health/ready`, then inspect provider status, database/pooler metrics, Arcjet configuration, and error logs.
 2. For database readiness failures, verify pooler availability and connection capacity before restarting all instances. Keep at least one prior application version available during rollout.
 3. For provider failures, rely on bounded retry and honest degraded responses; do not replay user requests automatically if they can create writes. Retry only idempotent operations or requests with an enforced idempotency key.
 4. Run `npm run db:deploy` as a release step against `DIRECT_URL`; do not run schema migrations independently in every web instance. Take/verify database backups according to the database provider's recovery objectives.

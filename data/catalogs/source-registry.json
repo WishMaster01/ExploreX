@@ -142,6 +142,20 @@
       "lastCheckedAt": "2026-10-28"
     },
     {
+      "id": "frankfurter",
+      "name": "Frankfurter currency reference API",
+      "url": "https://frankfurter.dev/",
+      "owner": "Frankfurter project and upstream central banks",
+      "dataTypes": ["reference exchange rates"],
+      "licenseStatus": "terms_review_required",
+      "license": "Adapter exists but no user-facing feature consumes it. Review current API and upstream source terms before enabling or persisting results.",
+      "termsUrl": "https://frankfurter.dev/license/",
+      "attribution": "Frankfurter API and the upstream source identified in the response, as applicable.",
+      "storagePolicy": "No current product flow uses or stores responses. Treat values as dated reference rates, not transaction quotes.",
+      "currentUse": "candidate_not_used",
+      "lastCheckedAt": "2026-10-28"
+    },
+    {
       "id": "amadeus",
       "name": "Amadeus for Developers",
       "url": "https://developers.amadeus.com/",

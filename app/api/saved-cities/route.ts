@@ -27,16 +27,17 @@ async function __route_GET() {
       select: {
         citySlug: true,
         createdAt: true,
-        city: { select: { content: true } },
+        city: { select: { name: true, country: true } },
       },
     });
     return apiOk({
-      savedCities: saved.flatMap(({ citySlug, createdAt, city }) => {
-        const guide =
-          (city.content as (typeof exploreCities)[number] | null) ??
-          exploreCities.find((item) => item.slug === citySlug);
-        return guide ? [{ ...guide, createdAt: createdAt.toISOString() }] : [];
-      }),
+      savedCities: saved.map(({ citySlug, createdAt, city }) => ({
+        slug: citySlug,
+        name: city?.name ?? citySlug,
+        country: city?.country ?? "",
+        createdAt: createdAt.toISOString(),
+        detailsStatus: "UNVERIFIED_LEGACY_GUIDE",
+      })),
     });
   } catch (error) {
     return serverError(error, "Unable to load saved cities");
@@ -48,6 +49,12 @@ async function __route_POST(request: Request) {
     const user = await getOrCreateCurrentUser();
     if (!user)
       return apiError("Authentication is required", 401, "UNAUTHORIZED");
+    if (process.env.NODE_ENV === "production")
+      return apiError(
+        "City bookmarks are unavailable until reviewed city guides are published",
+        503,
+        "SERVICE_UNAVAILABLE",
+      );
     const denied = await writeLimit(request, user.id);
     if (denied) return denied;
     const parsed = saveCityBodySchema.safeParse(await readJsonObject(request));

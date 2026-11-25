@@ -1,5 +1,7 @@
 # ExploreX Travel Knowledge Retrieval
 
+Audit snapshot: 2026-11-25. This document separates offline retrieval behavior from live database/provider behavior.
+
 ## Implemented design
 
 ExploreX uses the existing PostgreSQL application database and a pgvector extension as the initial vector store. No Qdrant service was added: the current curated corpus is five small factual records, so another service would add operations without a measured need. The migration creates a 1536 dimensional vector column, a cosine HNSW index, and a PostgreSQL GIN full-text index. Structured destination/category filters and a coordinate index run before candidates are ranked. Geographic filtering uses an indexed bounding box followed by a Haversine radius check.
@@ -48,7 +50,7 @@ Private records are only eligible when `ownerId` matches the local `User.id` res
 
 Run `npm run rag:evaluate`. The set has eight representative queries: five Jaipur identity/attraction-name lookups, two Jaipur requests for facts absent from the data (accommodation and opening hours), and one unsupported Varanasi event query. This is a small regression set, not evidence of India-wide coverage.
 
-Results for the current five-document corpus:
+Latest offline command result (`npm run rag:evaluate`) for the current five-document corpus:
 
 | Measure | Result |
 |---|---:|
@@ -63,7 +65,9 @@ The eval script reports relevant IDs/ranks and expected abstentions. The contrac
 
 ## Database rollout and operational limits
 
-The read-only `npm run rag:db-check` reached the configured Neon PostgreSQL 17.11 database (`neondb`). The six pre-RAG migrations, the Phase 5 RAG migration, and the Phase 6 planner migration have since been applied and verified with Prisma; the check confirms `agent_runs` and `agent_tasks` exist. pgvector is installed and available. The database is ready for the planner schema, but its live public knowledge corpus still contains only five Jaipur documents (destination identity and four attraction names). It does not meet the evidence gate for a complete itinerary, so live itinerary generation must continue to return insufficient evidence. The preflight reports schema readiness separately from evidence presence and lists per-destination public document counts. Prisma does not model generated `searchVector` or the vector/HNSW index; those remain maintained in SQL migrations.
+The repository contains a read-only `npm run rag:db-check` preflight for PostgreSQL version, pgvector, required tables/migrations, and public document counts. It was **not run in this audit** because the current database target is not designated as disposable/staging; an earlier report of a Neon connection is historical, not current deployment verification. `npm run test:integration` could not run because `TEST_DATABASE_URL` is absent. Prisma does not model generated `searchVector` or the vector/HNSW index; those remain maintained in SQL migrations.
+
+The checked-in corpus validates as five records but does not meet the evidence gate for a complete itinerary. Until additional facts are gathered under approved source terms and ingested to the target database, the live planner is expected to return `insufficient_evidence`. The E2E fixture's successful plan is presentation/workflow coverage and is not evidence of live RAG/model readiness.
 
 Applying migrations establishes schema only; it does not establish city coverage or verified place and accommodation facts. Expand the corpus only with source records whose reuse policy permits the specific stored facts, then validate and ingest them with `npm run rag:validate` and `npm run rag:ingest`. Do not relax the evidence gate to compensate for missing data.
 

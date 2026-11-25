@@ -18,13 +18,13 @@ ExploreX is a full-stack travel planning application built with Next.js. It uses
 - Haversine distance calculation and nearest-neighbor route ordering with 2-opt refinement
 - Non-overlapping itinerary time-slot scheduling using visit duration and opening windows
 - 0/1 knapsack activity selection within the available activity budget
-- Weighted hotel ranking using rating, budget match, distance, and amenity signals
+- Heuristic hotel/restaurant candidate ranking from supplied fields; generated fields are not verified venue facts
 - Cosine-similarity support for ranking related saved trips
 
 ### Saved trips and operations
 
 - PostgreSQL-backed trip, hotel, and itinerary persistence
-- Dedicated Saved Trips, Explore Cities, AI Features, city guide, and Travel Signals pages
+- Dedicated Saved Trips, source-backed Explore India catalog, AI Features, and Travel Signals pages; legacy city guide URLs redirect to the catalog
 - Explicit final-step trip saving instead of automatic persistence
 - Duplicate detection using SHA-256 plan hashes
 - Cursor pagination, destination filtering, favorites, numeric budget/duration sorting, and deletion
@@ -226,16 +226,20 @@ The migration is additive for trip data and preserves the source JSON and legacy
 
 | Route                      | Description                                                                                     |
 | -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `/`                        | Public landing page with hero and popular city sections.                                        |
+| `/`                        | Public landing page with source-backed Jaipur coverage and planning entry points.              |
 | `/sign-in`                 | Clerk sign-in page.                                                                             |
 | `/sign-up`                 | Clerk sign-up page.                                                                             |
 | `/create-new-trip`         | Authenticated trip planning workspace.                                                          |
 | `/saved-trips`             | Authenticated saved-trip search, sorting, favorites, reminders, and deletion.                   |
-| `/explore-cities`          | City guide catalog using curated demonstration data.                                            |
-| `/explore-cities/[slug]`   | Detailed city guide with places, estimated costs, transit, season, food, and preparation notes. |
+| `/explore-cities`          | Legacy route that redirects to the source-backed India catalog.                                |
+| `/explore-cities/[slug]`   | Legacy city guide route that redirects to the India catalog.                                      |
 | `/ai-features`             | Interactive workspaces for five specialized travel AI agents.                                   |
 | `/travel-signals/[signal]` | Weather, route, safety, and budget planning guidance.                                           |
 | `/admin`                   | Role-protected product analytics dashboard.                                                     |
+| `/explore-india`           | Source-backed destination and travel-theme catalog.                                              |
+| `/uncovered`               | Moderated community discovery submissions; excluded from search indexing during beta.           |
+| `/settings`                | Clerk profile, private browser preferences, and authenticated account-data export.               |
+| `/saved-cities`            | Authenticated legacy city-name bookmarks; guide details are unverified and production saves are paused. |
 
 ## API Routes
 
@@ -335,7 +339,7 @@ Each prompt defines its task boundary, required assumptions, response structure,
 | Nearest neighbor and 2-opt    | Route ordering            | Haversine straight-line distance; provider distances accepted when available              |
 | Constraint-aware scheduling   | Feasibility and reasons   | Hours, reservations, unavailable periods, trip dates, travel caps                         |
 | 0/1 knapsack                  | Experience maximization   | Activity selection under the activity budget                                              |
-| Weighted scoring              | Explainable ranking       | Hotel/restaurant rating, price, distance, cuisine/dietary preferences, source reliability |
+| Weighted scoring              | Explainable candidate ranking | Supplied hotel/restaurant rating, price, distance, cuisine/dietary preferences, source reliability; model-generated inputs remain unverified |
 | Cosine similarity             | Related-trip ranking      | `similarTo` saved-trip queries                                                            |
 | Priority queue and Top-K      | Ranked aggregation        | Recommendation utilities and admin analytics                                              |
 | LRU plus TTL cache            | Reuse and bounded memory  | AI plans and destination suggestions                                                      |
@@ -353,9 +357,23 @@ npm run lint
 npm test
 npm run prisma:validate
 npm run build
+npm run test:integration
+npm run test:e2e
 ```
 
-The Vitest suite covers destination search, fuzzy matching, provider/straight-line route labeling, budget allocation and selection, constraint-aware scheduling, hotel and restaurant ranking, trip duration/date limits, rate limiting and queue overflow, cache eviction, safe AI JSON parsing, and mocked route-boundary security cases. These route tests do not connect to PostgreSQL or Clerk. There is no dedicated Playwright E2E setup or live database integration suite; see [the security audit](docs/SECURITY-AUDIT.md) for coverage limits and staging checks.
+`npm test` runs deterministic unit and mocked route-security tests without live providers or database writes. `npm run test:integration` requires a disposable local PostgreSQL database in `TEST_DATABASE_URL`, with a database name containing `test`; it checks transaction rollback and database constraints. `npm run test:e2e` requires a disposable Clerk test account or `E2E_AUTH_STATE`, test Clerk keys, and a browser; network responses use deterministic fixtures. Never use production credentials or user data in these test suites. See [the security audit](docs/SECURITY-AUDIT.md) for the latest actual results and coverage limits.
+
+The curated catalog and retrieval corpus have deterministic checks:
+
+```bash
+npm run data:validate
+npm run travel-data:validate
+npm run travel-data:report
+npm run rag:validate
+npm run rag:evaluate
+```
+
+These commands are dry-run/offline checks. `npm run rag:db-check` is a read-only preflight; run it only against an intentionally selected environment. `npm run rag:ingest` and `npm run travel-data:import -- --apply` write data and must be used as reviewed operator steps.
 
 ## Reminder Worker
 
@@ -390,13 +408,14 @@ AI-generated venue facts, prices, hours, ratings, and coordinates are unverified
 
 For production deployment:
 
-1. Configure all required environment variables on the hosting platform.
+1. Configure production URLs, live Clerk keys, Arcjet, and the selected AI provider key. `npm start` runs `npm run validate:production-env` as a prestart check and refuses test Clerk credentials, an HTTP origin, mock travel mode, or missing critical configuration. Direct `next start` bypasses this npm hook; configure the platform to use `npm start`.
 2. Use a production PostgreSQL database.
 3. Apply the committed migrations with `npm run db:deploy`. Create future migrations locally with `npm run db:migrate` and commit them.
 4. Build the application with `npm run build`.
 5. Start the app with `npm run start`, or deploy it on a Next.js-compatible platform such as Vercel.
 6. Set `ARCJET_KEY` in production. API routes fail closed when rate limiting is not configured in production.
 7. Set `ADMIN_USERS` for the admin dashboard and `CRON_SECRET` before enabling reminder polling.
+8. Verify Clerk deletion settings, provider account terms, alert delivery, backup restoration, and the primary journey in staging before beta. See [the production launch checklist](docs/PRODUCTION-LAUNCH-CHECKLIST.md); a successful build does not establish launch readiness.
 
 ## Troubleshooting
 

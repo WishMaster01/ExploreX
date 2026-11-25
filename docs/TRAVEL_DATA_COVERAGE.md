@@ -1,6 +1,6 @@
 # Travel data coverage and audit
 
-Generated: 2026-11-02T05:41:00.028Z
+Generated: 2026-11-24T14:47:45.066Z
 
 Canonical destinations: **41**; physical destination folders: **41**; destination manifests: **41**.
 

@@ -1,6 +1,6 @@
 # ExploreX architecture (repository audit)
 
-Audit snapshot: 2026-10-27. This document describes the checked-in application. Provider availability and production deployment state are not inferred from local configuration. Phase 1 contracts are summarized below; see `docs/DECISIONS/` for the accepted decisions.
+Audit snapshot: 2026-11-25. This document describes the checked-in application. Provider availability and production deployment state are not inferred from local configuration. Provider terms and data coverage are summarized in [DATA-SOURCES.md](./DATA-SOURCES.md); see `docs/DECISIONS/` for accepted design decisions.
 
 ## System map
 
@@ -50,9 +50,9 @@ Middleware intentionally leaves `/api(.*)` public at the middleware boundary. AP
 - `lib/domain/`: Zod schemas, types and ownership predicates.
 - `lib/data/`: curated destinations, city guides, travel signals, AI feature prompts and site datasets.
 - `lib/observability/`: redacted structured request/provider logs and best-effort AI analytics.
-- `prisma/`: PostgreSQL Prisma schema and five committed migrations. `lib/generated/prisma/` is generated and ignored.
+- `prisma/`: PostgreSQL Prisma schema and ten committed migrations. `lib/generated/prisma/` is generated and ignored.
 - `scripts/`: legacy DB seed and city-guide/site-dataset seed scripts.
-- `docs/`: architecture, security, performance, earlier audits and quality report.
+- `docs/`: architecture, data sources, AI/RAG evaluation, security, operations, launch gates and quality report. Earlier audit files are historical unless explicitly marked current.
 
 ## Phase 1 domain boundaries
 
@@ -81,7 +81,7 @@ AI feature answers use a separate `/api/ai-features` path with bounded request s
 ## Existing capabilities to preserve
 
 - Clerk sign-in/sign-up and per-handler authorization; owner-scoped saved trip/reminder/city APIs; role/allowlist admin analytics.
-- Trip preference form/chat, validated structured itinerary generation, explicit save, per-user duplicate detection, saved trip filtering/pagination/favorites/duplicate/delete/export, city guide browsing/bookmarks, public curated content, weather lookup for recognized catalog destinations, reminders as stored records, and admin analytics.
+- Trip preference form/chat, schema-validated candidate itinerary generation, explicit save, per-user duplicate detection, saved trip filtering/pagination/favorites/duplicate/delete/export, the source-backed India catalog, public curated content, weather lookup for recognized catalog destinations, reminders as stored records, and admin analytics. Legacy city guide routes redirect to the India catalog; production saved-city creation is paused and existing records show names only.
 - Pure algorithm modules for fuzzy/trie destination search, route ordering, feasibility scheduling, budget split/knapsack and candidate ranking.
 - PostgreSQL persistence with migration history, normalized queryable itinerary rows, timestamps with time zone, money projection fields and supporting indexes.
 - Input size/schema limits, AI/provider timeouts and retries, bounded process-local queues, rate limiting, source labels, safe external-link handling in reviewed flows, security headers, structured logs and route-level mocked security regression tests.
@@ -89,7 +89,7 @@ AI feature answers use a separate `/api/ai-features` path with bounded request s
 ## Trust and data boundaries
 
 - Model-generated venue identities, coordinates, ratings, addresses, prices, hours, and availability are estimates. Google Places exact-name matching does not make those other attributes verified. Weather is live from Open-Meteo only when the weather API is used.
-- Destination suggestions and city guide catalogs are local editorial/static content; DB guide rows are seeded copies, not a live travel inventory. The public stories endpoint maps the first three curated guides into a diary-shaped response; the visible component still calls them real itineraries/live database/server intel. This is a content/provenance mismatch.
+- Destination suggestions and city guide catalogs are local editorial/static content; DB guide rows are seeded copies, not a live travel inventory. The public stories endpoint intentionally returns an empty list; it does not publish user trips or curated guides as traveler stories. Unmounted legacy city-map/carousel/detail/story components with misleading claims were removed in the final audit. Legacy saved-city rows now expose names only; production writes are paused until reviewed guides exist.
 - Maps link out to Google Maps; embedded coordinates can be model-generated. Maps are not an authoritative route provider. Unsplash images can be category-based illustrations unrelated to named places.
 - Request-controlled external fetch URLs were not found in the inspected weather/Places routes: they use fixed provider origins. Saved-plan image URLs are sanitized to allowed hosts. Future outbound URL fields need explicit scheme/host rules.
 - No cross-user IDOR was found in the inspected trip, reminder, city-save, or admin paths. Middleware's public API matcher means new handlers must keep their own authorization and validation. Tests mock auth/database and do not exercise a real deployment.
@@ -99,9 +99,9 @@ AI feature answers use a separate `/api/ai-features` path with bounded request s
 - Prisma 7 uses the `prisma-client` generator into `lib/generated/prisma`; runtime uses `@prisma/adapter-pg` with `DATABASE_URL`. Prisma CLI uses `DIRECT_URL` from `prisma.config.ts`. README calls for pooled runtime and direct migration URLs.
 - `Trip.plan` JSON is the full validated snapshot; `TripDay`/`TripActivity` and `TripHotel` overlap as queryable projections; legacy `ItineraryItem` remains. New saves use relational days/activities, while renderer/API details currently read JSON. Define which representation is authoritative before new edits.
 - Money is partly text and partly integer minor-unit projections; currency code is optional. No exchange-rate provider or trip start/end persistence exists in relational models. Reminder dates store a UTC instant and IANA timezone.
-- Five migrations include additive tables/columns, enum conversions and a JSON backfill. The persistence-hardening migration aborts on unsupported user/reminder enum values and interprets legacy timestamp-without-time-zone values as UTC. Production rollout needs backup/restore verification, data preflight and migration rehearsal.
+- Ten migrations include additive tables/columns, enum conversions and a JSON backfill. The persistence-hardening migration aborts on unsupported user/reminder enum values and interprets legacy timestamp-without-time-zone values as UTC. Production rollout needs backup/restore verification, data preflight and migration rehearsal.
 - There is no PostGIS extension, geography column, geospatial index, or geographic SQL query. Coordinates are optional floats with range validation only.
-- AI/provider queues and caches are in-process, not durable/shared. There is no background job service; due-reminder endpoint only returns up to 100 due rows and does not claim/deliver/advance them. Arcjet is required for production rate limiting as documented; no external APM, Web Vitals collector, CI workflow, Docker config or scheduler manifest was found in the scanned repository files.
+- AI/provider queues and caches are in-process, not durable/shared. There is no background job service; due-reminder endpoint only returns up to 100 due rows and does not claim/deliver/advance them. Arcjet is required for production rate limiting. A GitHub Actions workflow runs CI and conditionally runs authenticated Playwright E2E when test credentials are present. OTLP export is configurable, but no vendor-specific error-tracking account or Web Vitals collector is configured. There is no Docker deployment or scheduler manifest.
 - No dependency additions are recommended solely for this audit. A shared cache/queue, PostGIS, booking/travel inventory or observability vendor requires a measured/product requirement and separate decision.
 
 For prioritized findings and phase dependencies, see [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md). For route-level risks and actual baseline commands, see [EXISTING_SYSTEM_AUDIT.md](./EXISTING_SYSTEM_AUDIT.md).
