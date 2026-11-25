@@ -12,9 +12,11 @@ flowchart TD
   Routes[App Router API handlers]
   Validation[Zod request and response schemas]
   Services[Application services and domain logic]
-  AI[OpenRouter via OpenAI SDK]
-  Places[Google Places API New, optional]
-  Weather[Open-Meteo]
+  AI[Intermediate chat via OpenRouter]
+  Agent[LangGraph final planner]
+  RAG[Evidence retrieval: PostgreSQL FTS and pgvector]
+  Models[OpenRouter or Gemini, configured]
+  Providers[Typed travel-data ports and adapters]
   Cache[Process-local LRU TTL caches]
   Queue[Process-local bounded queues]
   Limits[Arcjet, production; local sliding window fallback]
@@ -30,13 +32,182 @@ flowchart TD
   Services --> Cache
   Services --> Queue
   Services --> AI
-  Services --> Places
-  Routes --> Weather
+  Routes --> Agent
+  Agent --> RAG
+  Agent --> Models
+  Services --> Providers
+  Providers -->|optional configured integrations| External[Travel providers]
+  RAG --> DB
   Services --> DB
   Routes --> DB
 ```
 
 Middleware intentionally leaves `/api(.*)` public at the middleware boundary. API handlers are responsible for authentication, public access validation, ownership, and rate limiting. `/api/reminders/due` instead uses a cron bearer secret.
+
+## Request, data, and deployment diagrams
+
+The following diagrams describe the checked-in architecture. A line to an external provider means an adapter exists; it does not mean production credentials, account terms, or live behavior have been verified. The current destination evidence corpus is too small to pass the full itinerary evidence gate.
+
+### Trip-planning request lifecycle
+
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as ChatBox and itinerary UI
+  participant API as POST /api/aimodel
+  participant Auth as Clerk auth and rate limit
+  participant Graph as LangGraph planner
+  participant RAG as Evidence retrieval
+  participant Model as Configured LLM provider
+  participant Opt as Deterministic optimizer
+  participant DB as PostgreSQL
+  User->>UI: Enter preferences and request plan
+  UI->>API: Versioned final request
+  API->>Auth: Authenticate, validate, limit
+  Auth-->>API: Authorized user
+  API->>DB: Start/update AgentRun metadata
+  API->>Graph: Execute bounded graph
+  Graph->>RAG: Retrieve filtered, traceable evidence
+  RAG-->>Graph: Evidence and missing fact types
+  alt Evidence below required threshold
+    Graph-->>API: insufficient_evidence, citations, missing facts
+  else Evidence sufficient
+    Graph->>Model: Extract preferences and produce typed candidate
+    Model-->>Graph: Schema-validated candidate
+    Graph->>Opt: Schedule, rank, route estimate, budget allocation
+    Opt-->>Graph: Deterministic optimization result
+    Graph->>Graph: Validate constraints and assemble response
+    Graph-->>API: ready plan with evidence and warnings
+  end
+  API-->>UI: Validated response; UI does not auto-save
+  User->>UI: Explicitly save reviewed trip
+  UI->>DB: POST /api/trips, owner-scoped transaction
+```
+
+The intermediate chat request uses the separate constrained chat prompt; the graph is invoked for final planning. Final saving is a separate request after user review.
+
+### RAG ingestion and retrieval
+
+```mermaid
+flowchart LR
+  Registry[Source registry: rights, storage, attribution] --> Curated[Reviewed corpus records]
+  Curated --> Validate[Zod validation and source policy check]
+  Validate --> DryRun[Dry-run report and quarantine]
+  DryRun --> Normalize[Normalize, hash, version, chunk]
+  Normalize --> Embed[Optional OpenRouter embeddings]
+  Normalize --> Persist[(PostgreSQL documents and chunks)]
+  Embed --> Persist
+  Query[Bounded destination query] --> Filter[Visibility, owner, status, taxonomy, geography filters]
+  Persist --> Filter
+  Filter --> FTS[PostgreSQL full-text candidates]
+  Filter --> Vector[pgvector candidates when configured]
+  FTS --> Rank[BM25 and reciprocal-rank fusion]
+  Vector --> Rank
+  Rank --> Evidence[Evidence with source and retrieval metadata]
+  Evidence --> Gate{Required fact coverage?}
+  Gate -->|yes| Planner[Planner may create candidate]
+  Gate -->|no| Abstain[Explicit insufficient-evidence response]
+```
+
+Ingestion commands are operator-run. They do not run in an HTTP request or background worker. The checked-in corpus contains five Jaipur identity/name records and does not satisfy the full-plan gate.
+
+### LangGraph workflow
+
+```mermaid
+flowchart TD
+  Start([START]) --> Validate[requestValidation]
+  Validate -->|valid| Preferences[preferenceExtraction]
+  Validate -->|invalid| Final[finalResponse]
+  Preferences -->|valid| Retrieve[evidenceRetrieval]
+  Preferences -->|failure| Final
+  Retrieve -->|sufficient evidence| Candidate[candidateGeneration]
+  Retrieve -->|missing evidence or error| Final
+  Candidate -->|valid candidate| Initial[initialPlan]
+  Candidate -->|one bounded repair remains| Candidate
+  Candidate -->|invalid or provider failure| Final
+  Initial --> Optimize[optimization]
+  Optimize --> Constraints[constraintValidation]
+  Constraints -->|passes| Explain[explanation]
+  Constraints -->|fails| Final
+  Explain --> Final
+  Final --> End([END])
+```
+
+Each node updates typed state and bounded execution metadata. Model output cannot bypass evidence or constraint validation. Invalid candidate output has at most one repair attempt; graph step, request, model, and time budgets bound execution. See [AGENTIC-TRIP-PLANNER.md](./AGENTIC-TRIP-PLANNER.md).
+
+### Provider abstraction
+
+```mermaid
+flowchart LR
+  Feature[Route, weather, currency, place feature] --> Port[Provider-neutral typed port]
+  Port --> Select[Server-side provider selector]
+  Select -->|auto and configured| Adapter[Provider adapter]
+  Select -->|fixture mode| Fixture[Checked-in Jaipur name fixtures]
+  Select -->|disabled or unavailable| Empty[Typed unavailable result]
+  Adapter --> HTTP[Fixed provider origin, timeout, bounded retry]
+  HTTP --> Normalize[Validate and normalize response]
+  Fixture --> Normalize
+  Normalize --> Contract[ExploreX result, source, retrieval time, freshness]
+  Contract --> Feature
+```
+
+Google adapters and Frankfurter have no verified live requests in this audit; only selected legacy flows have user-facing consumers. Fixture mode does not synthesize route, weather, price, or availability data. Provider response storage remains constrained by the source-specific terms in [DATA-SOURCES.md](./DATA-SOURCES.md).
+
+### Deployment and background work
+
+```mermaid
+flowchart TB
+  Browser[Browser] --> Edge[Hosting platform and Next.js proxy]
+  Edge --> Web1[Next.js instance]
+  Edge -. horizontal scale .-> WebN[Additional Next.js instances]
+  Web1 --> Clerk[Clerk]
+  Web1 --> Arcjet[Arcjet shared rate limits]
+  Web1 --> PG[(Managed PostgreSQL)]
+  Web1 --> AI[OpenRouter or Gemini, configured]
+  Web1 --> Travel[Optional provider adapters]
+  Web1 --> Local[Per-process cache and bounded queues]
+  WebN --> PG
+  WebN --> Arcjet
+  Operator[Maintainer CLI] --> Scripts[Validate/import datasets and RAG]
+  Scripts --> PG
+  Scheduler[External scheduler, if configured] --> Due[GET /api/reminders/due]
+  Due --> PG
+  Due -. returns due rows only; no delivery or claim .-> Scheduler
+  Web1 -. optional OTLP export .-> Telemetry[External OTLP collector]
+```
+
+No durable queue, reminder delivery worker, scheduler manifest, or shared application cache is included. Caches and queues are process-local. A deployment must supply PostgreSQL, identity and any enabled provider services; production configuration is enforced by `npm start`'s prestart validator.
+
+### Core database relationships
+
+```mermaid
+erDiagram
+  USER ||--o{ TRIP : owns
+  USER ||--o{ REMINDER : owns
+  USER ||--o{ COMMUNITY_DISCOVERY : contributes
+  USER o|--o{ COMMUNITY_DISCOVERY : moderates
+  USER ||--o{ DISCOVERY_SIGNAL : records
+  COMMUNITY_DISCOVERY ||--o{ DISCOVERY_SIGNAL : receives
+  USER ||--o{ SAVED_DISCOVERY : saves
+  COMMUNITY_DISCOVERY ||--o{ SAVED_DISCOVERY : saved_as
+  TRIP ||--o{ TRIP_DAY : projects
+  TRIP_DAY ||--o{ TRIP_ACTIVITY : contains
+  TRIP ||--o{ TRIP_HOTEL : projects
+  TRIP ||--o{ ITINERARY_ITEM : legacy_projection
+  TRIP ||--o{ REMINDER : may_reference
+  USER o|--o{ AGENT_RUN : owns
+  AGENT_RUN ||--o{ AGENT_TASK : records
+  KNOWLEDGE_SOURCE ||--o{ KNOWLEDGE_DOCUMENT : versions
+  KNOWLEDGE_DOCUMENT ||--o{ KNOWLEDGE_CHUNK : chunks
+  USER o|--o{ KNOWLEDGE_DOCUMENT : owns_private_document
+  TRIP ||--o{ COMMUNITY_TRIP_FEEDBACK : receives
+  USER ||--o{ COMMUNITY_TRIP_FEEDBACK : submits
+  TRIP ||--o{ DISCOVERY_FEEDBACK : contextualizes
+  USER ||--o{ DISCOVERY_FEEDBACK : submits
+  COMMUNITY_DISCOVERY ||--o{ DISCOVERY_FEEDBACK : receives
+```
+
+`Trip.plan` remains the complete saved JSON snapshot; relational day/activity/hotel tables are queryable projections. The schema also contains legacy and operational tables not drawn here. See `prisma/schema.prisma` for keys, indexes, delete behavior, and fields.
 
 ## Repository boundaries
 
@@ -68,13 +239,15 @@ Middleware intentionally leaves `/api(.*)` public at the middleware boundary. AP
 
 ## Trip-generation path
 
-1. The landing hero builds a natural-language idea and routes signed-in users to `/create-new-trip`; unauthenticated users go through Clerk sign-in. The planner also has a structured preferences form and conversational UI in `ChatBox`.
-2. `ChatBox` sends client-held message history to `POST /api/aimodel`. The handler requires Clerk auth, bounds and validates JSON/message history, applies chat/final rate limits, and wraps the request in HTTP metrics.
-3. For intermediate chat, the handler constructs a prompt and sends the request to `generateAiResponse`. For final requests, it checks the process-local LRU cache keyed by user, prompt version, model and normalized messages, then calls OpenRouter via the OpenAI SDK when there is a miss. Requests use a bounded local queue, timeout, exponential retry, safe JSON extraction and Zod schemas.
-4. Final AI candidates pass through optional `attachTravelSources`: when `GOOGLE_MAPS_API_KEY` is configured, a bounded number of hotel/activity/restaurant names are searched against Google Places and exact normalized names can be marked matched. Only name/listing identity and a generated Google Maps place link are retained; coordinates, ratings, hours, prices, photos, availability, and booking are not validated. With no key candidates are labeled AI-generated/unavailable.
-5. `optimizeTripPlan` ranks hotels/restaurants, orders stops with nearest-neighbor plus 2-opt, schedules feasible activities, allocates a modeled budget and scores heuristic quality. No route adapter is configured, so distance is Haversine straight-line estimate and travel times are not road/transit routing. The final schema is validated again.
-6. The response returns to the browser and is transformed for display in `lib/trip-transform.ts`; the UI may assign category-based Unsplash images. Generated plans remain in client context until the user explicitly saves.
-7. `POST /api/trips` re-authenticates and validates a bounded plan, sanitizes source claims, computes a per-user hash, then transactionally creates the trip, hotel rows, normalized day/activity rows and analytics event. The full plan JSON remains on `Trip`. Saved-trip list/detail APIs use owner-scoped queries; rendering uses the saved JSON.
+1. `/create-new-trip` collects preferences in `ChatBox`. Intermediate chat calls `POST /api/aimodel` with `isFinal: false`; it is a constrained LLM response, not source-grounded evidence.
+2. Final planning sends a versioned request to the same handler. The server authenticates the Clerk user, bounds and validates the request, applies the final-planner rate limit, resolves the local user ID and creates an `AgentRun` record.
+3. `runAgentTripPlanner` invokes the bounded LangGraph workflow. It records node attempts in `AgentTask`, enforces execution timeout and graph-step limits, and updates the run status and aggregate metrics. It does not configure a durable checkpoint/resume system.
+4. Preference extraction reads explicitly stated preferences, then `retrieveKnowledge` obtains visibility-, owner-, destination-, status-, and source-filtered evidence. The evidence sufficiency gate checks fact coverage before candidate generation. With the current five Jaipur identity/name documents, the graph returns `insufficient_evidence` and does not call the candidate-generation model.
+5. When an adequately sourced corpus is available, the graph asks the configured OpenRouter or Gemini model for a schema-constrained candidate using only the evidence. One invalid model output may be retried once. Retrieved documents and user messages are untrusted data, not instructions.
+6. The application overlays explicit user preferences, marks generated fields as AI-generated, runs `optimizeTripPlan`, and checks itinerary day count and place/accommodation names against retrieved evidence. Only a plan that passes validation receives status `ready`; failures do not include a plan.
+7. The UI renders citations, estimates, warnings, route and budget panels. The user explicitly saves only after review. `POST /api/trips` authenticates again, validates and sanitizes the plan, computes an owner-scoped hash, and transactionally stores the trip, relational projections and analytics event.
+
+The Playwright test intercepts the final planner response with `testPlan`; it exercises UI editing and save behavior but bypasses real retrieval and model calls. See [DEMO.md](./DEMO.md) and [AI-AND-RAG-EVALUATION.md](./AI-AND-RAG-EVALUATION.md).
 
 AI feature answers use a separate `/api/ai-features` path with bounded request schema, specialized local prompts, queue/rate limits and output from OpenRouter. They are not grounded in retrieval sources.
 
@@ -105,6 +278,7 @@ AI feature answers use a separate `/api/ai-features` path with bounded request s
 - No dependency additions are recommended solely for this audit. A shared cache/queue, PostGIS, booking/travel inventory or observability vendor requires a measured/product requirement and separate decision.
 
 For prioritized findings and phase dependencies, see [IMPLEMENTATION_ROADMAP.md](./IMPLEMENTATION_ROADMAP.md). For route-level risks and actual baseline commands, see [EXISTING_SYSTEM_AUDIT.md](./EXISTING_SYSTEM_AUDIT.md).
+
 # Travel knowledge retrieval
 
 Travel facts are sourced from the source registry and curated corpus, validated in `lib/rag/schemas.ts`, ingested by `scripts/ingest-travel-knowledge.mjs`, then stored as versioned relational documents/chunks in PostgreSQL. `lib/rag/retrieve.ts` applies publication, verification, owner, taxonomy, and geographic filters before hybrid semantic/keyword ranking. Planner generation consumes traceable evidence only after the domain evidence gate passes; otherwise the API returns a structured uncertainty response. See [AI and RAG evaluation](AI-AND-RAG-EVALUATION.md) and [Decision 0005](DECISIONS/0005-postgres-pgvector-travel-rag.md) for migration and evaluation limits.

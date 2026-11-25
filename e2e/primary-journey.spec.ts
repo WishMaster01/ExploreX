@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { testPlan } from "../lib/agent-planner/test-fixtures";
+import { optimizeTripPlan } from "../lib/trip-optimizer";
+
+const optimizedFixturePlan = optimizeTripPlan(testPlan);
 
 const hasAuthState = Boolean(
   process.env.E2E_AUTH_STATE ||
@@ -31,12 +34,12 @@ test.describe("authenticated primary trip journey", () => {
                 schemaVersion: "1.0",
                 status: "ready",
                 resp: "Validated sample itinerary.",
-                trip_plan: testPlan,
+                trip_plan: optimizedFixturePlan,
                 evidence: [
                   {
-                    title: "Test source",
+                    title: "DETERMINISTIC TEST FIXTURE",
                     sourceUrl: "https://example.test/source",
-                    attribution: "Deterministic E2E fixture",
+                    attribution: "Fixture only. Not real source evidence.",
                   },
                 ],
               },
@@ -97,7 +100,19 @@ test.describe("authenticated primary trip journey", () => {
       page.getByRole("heading", { name: /Jaipur adventure/i }),
     ).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText(/Evidence sources:/)).toBeVisible();
+    await expect(page.getByText(/DETERMINISTIC TEST FIXTURE/)).toBeVisible();
     await expect(page.getByText("Test Heritage Site")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Places & route" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Smart Budget Planner" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(/AI planning estimate.*not a live quote/i),
+    ).toBeVisible();
+    await expect(page.getByRole("progressbar").first()).toBeVisible();
+    await expect(page.getByText(/Straight-line estimates only/)).toBeVisible();
     await expect(page.getByText(/Cost estimate:/)).toBeVisible();
 
     const activity = page.getByRole("heading", { name: "Test Heritage Site" });
@@ -183,7 +198,7 @@ test.describe("authenticated primary trip journey", () => {
               durationMinutes: null,
               trustSignals: {
                 sourceCorroborated: false,
-                moderatorReviewed: true,
+                moderatorReviewed: false,
                 communityCorroborated: false,
                 visitReported: false,
               },

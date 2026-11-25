@@ -67,13 +67,13 @@ export default async function Home() {
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/explore-india"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-200 px-6 font-semibold text-slate-950 hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-200"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-orange-200 px-6 font-semibold text-slate-950 hover:bg-orange-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-orange-200"
             >
               Explore India <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
               href="/create-new-trip"
-              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/15 px-6 font-semibold text-white hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/15 px-6 font-semibold text-white hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
             >
               Plan a trip
             </Link>
@@ -117,7 +117,7 @@ export default async function Home() {
               <Link
                 key={category.id}
                 href={`/explore-india/categories/${category.id}`}
-                className="group min-h-32 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition hover:border-orange-200/40 hover:bg-white/[0.07] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-200 sm:p-5"
+                className="group min-h-32 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition hover:border-orange-200/40 hover:bg-white/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-200 sm:p-5"
               >
                 <span className="text-sm font-semibold text-white sm:text-base">
                   {category.name}
@@ -142,7 +142,7 @@ export default async function Home() {
             <Link
               key={tag.id}
               href={`/explore-india/categories/${tag.id}`}
-              className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:border-orange-200/40 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-orange-200"
+              className="rounded-full border border-white/10 px-3 py-1.5 text-xs text-slate-300 hover:border-orange-200/40 hover:text-white focus-visible:outline-2 focus-visible:outline-orange-200"
             >
               {tag.name}
             </Link>

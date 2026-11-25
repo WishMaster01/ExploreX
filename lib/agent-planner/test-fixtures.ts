@@ -30,18 +30,19 @@ export const testPlan: ValidTripInfo = {
       hotel_image_url: "",
       geo_coordinates: { latitude: 26.9, longitude: 75.8 },
       rating: 4,
-      description: "A sourced sample accommodation.",
+      description: "Deterministic test fixture; not a real accommodation.",
     },
   ],
   itinerary: [
     {
       day: 1,
-      day_plan: "Visit the sourced heritage site.",
+      day_plan: "Visit the deterministic test fixture.",
       best_time_to_visit_day: "Morning",
       activities: [
         {
           place_name: "Test Heritage Site",
-          place_details: "A sourced sample place.",
+          place_details:
+            "Deterministic test fixture; not a real place or source evidence.",
           place_image_url: "",
           geo_coordinates: { latitude: 26.91, longitude: 75.81 },
           place_address: "2 Test Road, Jaipur",

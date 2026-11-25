@@ -1,8 +1,23 @@
-# AI Trip Planner
+# ExploreX India
 
-ExploreX is a full-stack travel planning application built with Next.js. It uses an AI chat workflow to collect trip preferences, generate a structured travel plan, and save the resulting hotels and itinerary to a PostgreSQL database.
+ExploreX is an India-first travel discovery and itinerary-planning portfolio project. It explores how a travel planner can keep user preferences, source-backed destination evidence, AI-generated suggestions, deterministic route and budget calculations, and community reports distinct and inspectable.
 
-## Features
+Travel planning often combines destination research, estimated costs, route choices, and venue suggestions from sources with different freshness and reliability. ExploreX's engineering focus is to validate inputs, preserve provenance, show uncertainty, and abstain when its indexed evidence cannot support a complete itinerary.
+
+The currently source-backed public destination detail is Jaipur, with a destination identity and four checked place names. This is not a complete live travel inventory. The real itinerary planner currently returns `insufficient_evidence` for that corpus. See [the final quality report](docs/FINAL-QUALITY-REPORT.md) for test results and open beta blockers.
+
+## Feature status
+
+| Status                             | Capabilities                                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Implemented in the repository      | Explore India catalog with source metadata; Zod-validated data manifests; source registry and offline validation; PostgreSQL/pgvector RAG pipeline; typed LangGraph workflow with evidence and constraint gates; route/schedule/budget optimization code; authenticated trip persistence, sharing and revocation; moderated community discovery and feedback APIs; security regression tests. |
+| Implemented, environment-dependent | Clerk auth; PostgreSQL persistence and migrations; live model calls; Arcjet rate limiting; selected external provider adapters. These require local or deployment credentials and have not all received live-service verification.                                                                                                                                                            |
+| Coverage-limited or blocked        | Complete source-backed itinerary generation; current evidence covers only Jaipur identity/place names, so the planner abstains. Public beta is also blocked on privacy/support policies, restore rehearsal, operational ownership, production-like E2E, and provider/account verification.                                                                                                    |
+| Planned / unavailable              | Broad reviewed destination coverage; authorized lodging/transport/event inventory; durable background workers and reminder delivery; production alert delivery; cross-instance cache/queue.                                                                                                                                                                                                   |
+
+The repeatable, deterministic UI walkthrough is documented in [docs/DEMO.md](docs/DEMO.md). Its itinerary and community records are labeled test fixtures, not real recommendations, reviews, or verified sources.
+
+## Implemented engineering capabilities
 
 ### AI trip planning
 
@@ -32,18 +47,18 @@ ExploreX is a full-stack travel planning application built with Next.js. It uses
 - Role-protected 30-day admin analytics for active users, generated trips, AI failures, events, and popular destinations
 - Clerk authentication, Arcjet token-bucket protection, local sliding-window fallback, validation, and safe API errors
 
-## Tech Stack
+## Technology stack and rationale
 
-- **Framework:** Next.js 16, React 19, TypeScript
-- **Styling:** Tailwind CSS 4
-- **Authentication:** Clerk
-- **Database:** PostgreSQL
-- **ORM:** Prisma
-- **AI Provider:** OpenRouter through the OpenAI SDK
-- **Validation:** Zod
-- **Rate Limiting:** Arcjet with an in-memory development fallback
-- **Testing:** Vitest
-- **UI:** Radix UI primitives, Lucide icons, Motion
+| Technology                                  | Role and reason                                                                                                             |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Next.js App Router, React, TypeScript       | Server-rendered public catalog pages with interactive planner and authenticated product surfaces in one application.        |
+| PostgreSQL, Prisma 7, `pg` adapter          | Relational ownership and trip data, migrations, full-text search, and pgvector retrieval in the existing database boundary. |
+| Zod                                         | Runtime validation at HTTP, provider, dataset, model-output, and persistence boundaries.                                    |
+| LangGraph JS                                | Typed, bounded planner steps with explicit evidence, failure, and validation transitions.                                   |
+| OpenAI SDK / OpenRouter and optional Gemini | Structured model access behind server-side adapters; keys are never client configuration.                                   |
+| Arcjet                                      | Shared production request rate limiting; local in-memory fallback is development-only.                                      |
+| Vitest and Playwright                       | Deterministic unit/mocked route tests and authenticated, API-fixture browser flows.                                         |
+| Tailwind CSS, Radix UI, Lucide, Motion      | UI composition, accessible primitives, icons, and interaction animation.                                                    |
 
 ## Prerequisites
 
@@ -66,41 +81,54 @@ NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL=/
 NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL=/
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
-DATABASE_URL=postgresql://username:password@ep-example-pooler.us-east-1.aws.neon.tech/ai_trip_planner?sslmode=require&pgbouncer=true
-DIRECT_URL=postgresql://username:password@ep-example.us-east-1.aws.neon.tech/ai_trip_planner?sslmode=require
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/ai_trip_planner
+DIRECT_URL=postgresql://postgres:postgres@localhost:5432/ai_trip_planner
 OPENROUTER_API_KEY=sk-or-v1-your_openrouter_api_key
-ARCJET_KEY=ajkey_your_arcjet_key
-ADMIN_USERS=admin@example.com,clerk_user_id
-CRON_SECRET=replace_with_a_long_random_secret
+# Optional for local development; production requires Arcjet.
+ARCJET_KEY=
+# Only needed if testing admin analytics or the due-reminder endpoint locally.
+ADMIN_USERS=
+CRON_SECRET=
+# Optional: use Gemini instead of the OpenRouter default.
+AI_AGENT_PROVIDER=openrouter
+GEMINI_API_KEY=
 ```
+
+`.env.example` is the canonical environment-variable list, including optional provider, RAG, OTLP, and AI-cost settings. Use development Clerk keys locally. Production startup rejects test keys, mock provider mode, missing required configuration, and non-HTTPS public origins.
 
 ### Environment variable reference
 
-| Variable                                          | Purpose                                                                               |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`               | Public Clerk key used by the frontend.                                                |
-| `CLERK_SECRET_KEY`                                | Server-side Clerk key used for authentication.                                        |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`                   | Sign-in route used by Clerk.                                                          |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_URL`                   | Sign-up route used by Clerk.                                                          |
-| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL` | Redirect after sign-in fallback.                                                      |
-| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL` | Redirect after sign-up fallback.                                                      |
-| `DATABASE_URL`                                    | Prisma database connection string.                                                    |
-| `DIRECT_URL`                                      | Direct PostgreSQL connection string for Prisma operations.                            |
-| `OPENROUTER_API_KEY`                              | Optional for browsing and saved-trip features; required for AI generation.            |
-| `NEXT_PUBLIC_APP_URL`                             | Recommended production HTTPS origin for canonical URLs, sitemap, and Open Graph URLs. |
-| `GOOGLE_MAPS_API_KEY`                             | Optional server key for Places, Geocoding, and Routes adapters and legacy checks.     |
-| `OPEN_METEO_API_KEY`                              | Required for commercial production weather through Open-Meteo's customer endpoint.    |
-| `TRAVEL_ADAPTER_MODE`                             | Normalized adapter mode: `auto`, local `mock`, or `disabled`.                         |
-| `TRAVEL_PLACES_PROVIDER`                          | Places adapter: `auto`, `google_places`, or `disabled`.                               |
-| `TRAVEL_GEOCODING_PROVIDER`                       | Geocoding adapter: `auto`, `google_geocoding`, or `disabled`.                         |
-| `TRAVEL_ROUTING_PROVIDER`                         | Routing adapter: `auto`, `google_routes`, or `disabled`.                              |
-| `TRAVEL_WEATHER_PROVIDER`                         | Weather adapter: `auto`, `open_meteo`, or `disabled`.                                 |
-| `TRAVEL_CURRENCY_PROVIDER`                        | Currency adapter: `auto`, `frankfurter`, or `disabled`.                               |
-| `OPENROUTER_INPUT_COST_PER_MILLION`               | Optional account-specific input token price for cost estimates.                       |
-| `OPENROUTER_OUTPUT_COST_PER_MILLION`              | Optional account-specific output token price for cost estimates.                      |
-| `ARCJET_KEY`                                      | Arcjet key used for production API rate limiting.                                     |
-| `ADMIN_USERS`                                     | Comma-separated admin emails or Clerk user IDs allowed to view `/admin`.              |
-| `CRON_SECRET`                                     | Bearer secret used by a scheduler to read due reminders.                              |
+| Variable                                              | Purpose                                                                               |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`                   | Public Clerk key used by the frontend.                                                |
+| `CLERK_SECRET_KEY`                                    | Server-side Clerk key used for authentication.                                        |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_URL`                       | Sign-in route used by Clerk.                                                          |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_URL`                       | Sign-up route used by Clerk.                                                          |
+| `NEXT_PUBLIC_CLERK_SIGN_IN_FALLBACK_REDIRECT_URL`     | Redirect after sign-in fallback.                                                      |
+| `NEXT_PUBLIC_CLERK_SIGN_UP_FALLBACK_REDIRECT_URL`     | Redirect after sign-up fallback.                                                      |
+| `DATABASE_URL`                                        | Prisma database connection string.                                                    |
+| `DIRECT_URL`                                          | Direct PostgreSQL connection string for Prisma operations.                            |
+| `OPENROUTER_API_KEY`                                  | Optional for browsing and saved-trip features; required for AI generation.            |
+| `AI_AGENT_PROVIDER`                                   | Final planner provider: `openrouter` or `gemini`.                                     |
+| `AI_AGENT_MODEL`                                      | Optional provider model override.                                                     |
+| `GEMINI_API_KEY`                                      | Required only when the agent planner uses Gemini.                                     |
+| `AI_AGENT_TIMEOUT_MS`, `AI_AGENT_EXECUTION_BUDGET_MS` | Per-call timeout and whole-graph execution budget.                                    |
+| `RAG_EMBEDDING_MODEL`, `RAG_EMBEDDING_DIMENSIONS`     | Embedding model and vector width; current database schema uses 1536 dimensions.       |
+| `OPENROUTER_EMBEDDING_COST_PER_MILLION_USD`           | Optional configured rate for estimated embedding cost; no rate means unknown cost.    |
+| `NEXT_PUBLIC_APP_URL`                                 | Recommended production HTTPS origin for canonical URLs, sitemap, and Open Graph URLs. |
+| `GOOGLE_MAPS_API_KEY`                                 | Optional server key for Places, Geocoding, and Routes adapters and legacy checks.     |
+| `OPEN_METEO_API_KEY`                                  | Required for commercial production weather through Open-Meteo's customer endpoint.    |
+| `TRAVEL_ADAPTER_MODE`                                 | Normalized adapter mode: `auto`, local `mock`, or `disabled`.                         |
+| `TRAVEL_PLACES_PROVIDER`                              | Places adapter: `auto`, `google_places`, or `disabled`.                               |
+| `TRAVEL_GEOCODING_PROVIDER`                           | Geocoding adapter: `auto`, `google_geocoding`, or `disabled`.                         |
+| `TRAVEL_ROUTING_PROVIDER`                             | Routing adapter: `auto`, `google_routes`, or `disabled`.                              |
+| `TRAVEL_WEATHER_PROVIDER`                             | Weather adapter: `auto`, `open_meteo`, or `disabled`.                                 |
+| `TRAVEL_CURRENCY_PROVIDER`                            | Currency adapter: `auto`, `frankfurter`, or `disabled`.                               |
+| `OPENROUTER_INPUT_COST_PER_MILLION`                   | Optional account-specific input token price for cost estimates.                       |
+| `OPENROUTER_OUTPUT_COST_PER_MILLION`                  | Optional account-specific output token price for cost estimates.                      |
+| `ARCJET_KEY`                                          | Arcjet key used for production API rate limiting.                                     |
+| `ADMIN_USERS`                                         | Comma-separated admin emails or Clerk user IDs allowed to view `/admin`.              |
+| `CRON_SECRET`                                         | Bearer secret used by a scheduler to read due reminders.                              |
 
 Do not commit real `.env` files. This repository keeps `.env` ignored and allows `.env.example` to be committed.
 
@@ -108,10 +136,10 @@ See [provider adapter selection, terms, attribution, and failure behavior](docs/
 
 ## Getting Started
 
-Install dependencies:
+Install the locked dependency set:
 
 ```bash
-npm install
+npm ci
 ```
 
 Generate the Prisma client:
@@ -161,15 +189,48 @@ DIRECT_URL="postgresql://.../ai_trip_planner?sslmode=require"
 
 For other hosted PostgreSQL providers, use a runtime-safe pooled connection for `DATABASE_URL` when available and a direct connection for Prisma migrations.
 
-The Phase 5 RAG and Phase 6 agent planner migrations are applied to the configured Neon database. Phase 8 adds the reviewed `20261112000000_community_discoveries` migration; deploy it with `npm run db:deploy` against the intended database before enabling ExploreX Uncovered. Run `npm run rag:db-check` to inspect database and community-schema readiness. Community discoveries are moderated and browsable at `/uncovered`; they remain distinct from verified RAG evidence and do not satisfy itinerary evidence requirements by themselves.
+The repository contains ten committed PostgreSQL migrations, including RAG, the agent planner, community discoveries, and revocable trip sharing. This documentation does not assert that they are applied to any hosted or production database. Run `npm run db:deploy` against your intentionally selected local database, then use `npm run rag:db-check` only against a database you have explicitly selected. Community discoveries remain separate from verified RAG evidence and cannot satisfy itinerary evidence requirements.
 
 ## AI and travel data
 
-Trip generation separates user preferences, an AI-generated candidate, optional travel-data checks, deterministic itinerary optimization, and final Zod validation. Prompt versions are recorded with generation metadata. Provider/model latency, token usage, retry count, success, request ID, cache hits, and cost estimates are recorded without conversation text; cost remains unavailable unless the two optional account pricing variables are configured. Google Places exact-name checks cover hotels, activities, and dedicated restaurant candidates when configured.
+Final trip planning uses a LangGraph request path: explicit preference extraction, RAG retrieval, evidence sufficiency checks, schema-constrained candidate generation, deterministic optimization, constraint validation, and a typed response. Incomplete evidence returns an uncertainty status without a plan. Intermediate preference chat uses a separate constrained prompt. Prompt/workflow versions, provider/model, token usage, retries, status, trace, and optional cost estimates are recorded without raw conversation text; cost remains `null` when provider usage or price inputs are unavailable.
 
-Hotels, activities, restaurants, budgets, and travel-time estimates carry source metadata. Without `GOOGLE_MAPS_API_KEY`, hotel/activity suggestions are marked AI generated and route distances are marked estimated. With the key, ExploreX queries Google Places for a small bounded set of candidates and verifies only an exact place-name match. Provider addresses, coordinates, ratings, hours, prices, images, and availability are not used. Only place IDs are retained from Google responses; links are generated from those IDs. Weather, currency conversion, and road/transit routing are not verified by this adapter. Images are illustrative. Google Maps attribution is shown for matches. Provider results are not cached.
+The checked-in RAG corpus contains five Jaipur destination/name documents: the Jaipur identity and four place names. It does not contain source-backed hotel/accommodation evidence, precise attraction coordinates, hours, or prices, so the complete-itinerary evidence gate currently abstains. Google Places exact-name verification exists in a legacy candidate path; a name match does not verify details, prices, coordinates, ratings, schedules, or availability. Provider status, data rights and limits are detailed in [DATA-SOURCES.md](docs/DATA-SOURCES.md) and [PROVIDER_ADAPTERS.md](docs/PROVIDER_ADAPTERS.md).
 
-All destination-intelligence, budget, packing, routing, and support answers remain AI advice unless explicitly backed by a source label; verify time-sensitive details with official providers.
+The catalog has 41 destination IDs, including 15 India entries, but only Jaipur currently has four source-backed place names. Catalog presence is not a reviewed guide. There are no checked-in source-backed hotel, restaurant, event, experience, or route inventories.
+
+All destination-intelligence, budget, packing, routing, and support answers remain advice or estimates unless backed by an explicit source citation. Verify time-sensitive details with official providers.
+
+## Provenance, retrieval, and planning
+
+- The source registry records source owner, URL, allowed use, attribution, storage boundary, and review date. Dataset schemas and source-reference validation reject unknown or non-approved source IDs.
+- `npm run travel-data:validate` checks the catalog and destination dataset structure. It does not certify facts or refresh source pages. Jaipur currently has four source-backed attraction names; other destination files are not equivalent to reviewed guides.
+- `npm run rag:validate` checks the curated corpus in dry-run mode. `npm run rag:ingest` applies it to a configured database and can call the embedding provider. Do not use `--apply` style import commands against production data without a reviewed change and backup.
+- Retrieval filters by destination, status, visibility/owner and available taxonomy/geography fields; it combines PostgreSQL full-text/BM25 candidates with pgvector candidates when configured. Citations retain document/source identity, attribution, verification status, and retrieval metadata.
+- The planner treats user messages and retrieved content as untrusted data. Its graph requires evidence coverage before model candidate generation, retries invalid model output once, then applies deterministic optimizer and itinerary constraint checks.
+- Route ordering uses nearest-neighbor plus 2-opt with Haversine straight-line distances when no approved provider route is supplied. Schedule feasibility uses available visit/window constraints. Budget allocation and activity selection are deterministic calculations over model/data inputs; amounts remain estimates, not confirmed prices.
+
+See [AI/RAG evaluation](docs/AI-AND-RAG-EVALUATION.md), [LangGraph workflow](docs/AGENTIC-TRIP-PLANNER.md), and [route optimization](docs/ROUTING-OPTIMIZATION.md) for implementation and evaluation boundaries.
+
+## Security and privacy design
+
+API routes perform their own authentication, validation, ownership checks, and rate limiting. Trip queries are owner-scoped; trip sharing uses revocable hashed bearer tokens and a restricted public projection. Request sizes are bounded, provider URLs are fixed in adapters, and production rate limiting fails closed when Arcjet is missing. RAG retrieval applies server-side visibility and owner predicates. Logs omit prompts, raw request bodies, credentials, and private trip content.
+
+Account export, private-trip access, noindex rules, community moderation, and sharing have mocked route regression tests. These are code controls, not a penetration test or proof of a live deployment. Review [SECURITY-AUDIT.md](docs/SECURITY-AUDIT.md) for residual risks and verification status.
+
+## Demo and portfolio evidence
+
+Run the source-backed Jaipur browse flow and the deterministic UI fixture walkthrough in [docs/DEMO.md](docs/DEMO.md). The UI fixture is visibly labeled and uses fake `Test ...` venue data served by Playwright route interception. It demonstrates editing, rendering, and save/share/feedback/discovery controls; it does **not** prove a real model, RAG, community database record, or trip save works. The verified public data walkthrough only presents facts currently in the checked-in source-backed dataset.
+
+Portfolio contribution highlights reflected in the committed project history:
+
+- Built the bounded LangGraph planner with typed state, evidence sufficiency checks, model-output validation, deterministic optimization, and failure handling.
+- Implemented deterministic itinerary route ordering, scheduling, budget allocation, and activity selection.
+- Added source-aware India destination datasets, provider abstraction/normalization, and PostgreSQL hybrid RAG ingestion and retrieval.
+- Built owner-scoped trip persistence and revocable sharing, plus moderated community discovery and feedback boundaries.
+- Added route authorization/security tests, operational telemetry, deployment safeguards, and engineering audit documentation.
+
+These contributions describe committed repository work. They do not imply a live production deployment or verified service availability.
 
 ## Prisma Schema
 
@@ -224,28 +285,28 @@ The migration is additive for trip data and preserves the source JSON and legacy
 
 ## Main Routes
 
-| Route                      | Description                                                                                     |
-| -------------------------- | ----------------------------------------------------------------------------------------------- |
-| `/`                        | Public landing page with source-backed Jaipur coverage and planning entry points.              |
-| `/sign-in`                 | Clerk sign-in page.                                                                             |
-| `/sign-up`                 | Clerk sign-up page.                                                                             |
-| `/create-new-trip`         | Authenticated trip planning workspace.                                                          |
-| `/saved-trips`             | Authenticated saved-trip search, sorting, favorites, reminders, and deletion.                   |
-| `/explore-cities`          | Legacy route that redirects to the source-backed India catalog.                                |
-| `/explore-cities/[slug]`   | Legacy city guide route that redirects to the India catalog.                                      |
-| `/ai-features`             | Interactive workspaces for five specialized travel AI agents.                                   |
-| `/travel-signals/[signal]` | Weather, route, safety, and budget planning guidance.                                           |
-| `/admin`                   | Role-protected product analytics dashboard.                                                     |
-| `/explore-india`           | Source-backed destination and travel-theme catalog.                                              |
-| `/uncovered`               | Moderated community discovery submissions; excluded from search indexing during beta.           |
-| `/settings`                | Clerk profile, private browser preferences, and authenticated account-data export.               |
+| Route                      | Description                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `/`                        | Public landing page with source-backed Jaipur coverage and planning entry points.                       |
+| `/sign-in`                 | Clerk sign-in page.                                                                                     |
+| `/sign-up`                 | Clerk sign-up page.                                                                                     |
+| `/create-new-trip`         | Authenticated trip planning workspace.                                                                  |
+| `/saved-trips`             | Authenticated saved-trip search, sorting, favorites, reminders, and deletion.                           |
+| `/explore-cities`          | Legacy route that redirects to the source-backed India catalog.                                         |
+| `/explore-cities/[slug]`   | Legacy city guide route that redirects to the India catalog.                                            |
+| `/ai-features`             | Interactive workspaces for five specialized travel AI agents.                                           |
+| `/travel-signals/[signal]` | Weather, route, safety, and budget planning guidance.                                                   |
+| `/admin`                   | Role-protected product analytics dashboard.                                                             |
+| `/explore-india`           | Source-backed destination and travel-theme catalog.                                                     |
+| `/uncovered`               | Moderated community discovery submissions; excluded from search indexing during beta.                   |
+| `/settings`                | Clerk profile, private browser preferences, and authenticated account-data export.                      |
 | `/saved-cities`            | Authenticated legacy city-name bookmarks; guide details are unverified and production saves are paused. |
 
 ## API Routes
 
 | Method           | Endpoint               | Description                                                                          |
 | ---------------- | ---------------------- | ------------------------------------------------------------------------------------ |
-| `POST`           | `/api/aimodel`         | Sends chat history to OpenRouter and returns structured AI output.                   |
+| `POST`           | `/api/aimodel`         | Constrained intermediate chat or final evidence-gated LangGraph itinerary request.   |
 | `POST`           | `/api/ai-features`     | Runs a selected route, budget, destination, packing, or chat-support agent prompt.   |
 | `GET`            | `/api/users`           | Returns the authenticated user.                                                      |
 | `POST`           | `/api/users`           | Creates or updates the authenticated user.                                           |
@@ -276,46 +337,39 @@ Protected routes and API endpoints require an authenticated Clerk session. `/api
 ## Project Structure
 
 ```txt
-ai_trip_planner/
-├── app/
-│   ├── (auth)/                 # Clerk sign-in and sign-up
-│   ├── admin/                  # Admin analytics dashboard
-│   ├── ai-features/            # Specialized AI agent workspace
-│   ├── api/                    # AI, trips, search, reminders, and analytics APIs
-│   ├── create-new-trip/        # Planner chat and itinerary workspace
-│   ├── explore-cities/         # City catalog and dynamic city guides
-│   ├── saved-trips/            # Saved-trip dashboard route
-│   ├── travel-signals/         # Weather, route, safety, and budget guidance
-│   └── _components/            # Landing and saved-trip components
-├── components/                 # Shared UI and travel components
-├── context/                    # React context providers
-├── lib/
-│   ├── algorithms/             # Search, graph, budget, ranking, cache, rate-limit utilities
-│   ├── data/                   # Curated destinations and travel guidance
-│   ├── domain/                 # Shared domain types and validation schemas
-│   ├── observability/          # Structured client/server logging
-│   ├── config.ts               # AI, cache, queue, pagination defaults
-│   ├── ai-schemas.ts           # AI response schemas
-│   ├── trip-optimizer.ts       # Route, schedule, ranking, and budget integration
-│   └── trips-route-handlers.ts # Saved-trip API implementation
-├── prisma/
-│   ├── migrations/             # Committed PostgreSQL migrations
-│   └── schema.prisma           # Prisma models and indexes
-├── scripts/                    # Database initialization scripts
-├── proxy.ts                    # Clerk route protection
-└── next.config.ts              # Next.js and security configuration
+ExploreX/
++-- app/                       # App Router pages, APIs, and interactive workflows
+|   +-- api/                   # Planner, trip, RAG, and community routes
+|   +-- create-new-trip/       # Preference chat and itinerary dashboard
+|   +-- explore-india/         # Source-backed public India catalog
++-- components/                # Shared UI components
++-- data/
+|   +-- catalogs/              # Destination, taxonomy, and source registry
+|   +-- destinations/          # Typed destination datasets and manifests
+|   +-- rag/                   # Offline retrieval evaluation cases
++-- docs/                      # Architecture, demo, operations, data, and audit evidence
++-- e2e/                       # Playwright journeys with deterministic API fixtures
++-- lib/
+|   +-- agent-planner/         # LangGraph state, nodes, providers, and validation
+|   +-- algorithms/            # Search, route, schedule, budget, and ranking logic
+|   +-- domain/                # Shared contracts and schemas
+|   +-- rag/                   # Retrieval, embeddings, corpus, and evidence gate
+|   +-- travel-data/           # Provider ports, adapters, and normalization
++-- prisma/                    # Schema and committed migrations
++-- scripts/                   # Validation and operator-run data/RAG commands
 ```
 
 ## AI Flow
 
-1. The user opens `/create-new-trip`.
-2. The chat UI collects trip details and offers debounced destination suggestions.
-3. `/api/aimodel` validates and sanitizes the conversation, applies user rate limits, and checks the final-response cache.
-4. AI calls run through a bounded concurrency queue with exponential retry.
-5. Zod validates the structured response before route, schedule, hotel-ranking, and budget optimizers run.
-6. The optimized plan is displayed with route savings, scheduled activities, hotel match scores, and budget selections.
-7. The user reviews the itinerary and chooses **Save Trip** in the final section.
-8. `/api/trips` validates the plan again, checks its SHA-256 hash for duplicates, and atomically stores the trip, hotels, itinerary items, and analytics event for `/saved-trips`.
+1. `/create-new-trip` collects user preferences. Intermediate chat uses a constrained LLM prompt and is not evidence-grounded.
+2. On final submission, `/api/aimodel` validates the request, authenticates the user, rate-limits it, creates an `AgentRun`, and invokes LangGraph.
+3. The graph extracts explicit preferences and retrieves citations from PostgreSQL RAG using source, verification, destination, visibility, and owner filters.
+4. The evidence gate checks required facts. Missing evidence returns `insufficient_evidence` without calling candidate generation. With current checked-in evidence, this is the expected Jaipur outcome.
+5. If evidence is sufficient, a schema-constrained model candidate is retried once on invalid model output, overlaid with user preferences, deterministically optimized, and checked against retrieved place/accommodation names and requested day count.
+6. Only a validated response is rendered as an itinerary. Evidence links, estimated budget, route limitations, and warnings remain visible; no automatic save occurs.
+7. On explicit user approval, `/api/trips` revalidates and sanitizes the plan, then saves it under the authenticated owner in a transaction.
+
+See the seven code-aligned diagrams in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Specialized AI Features
 
@@ -331,21 +385,21 @@ Each prompt defines its task boundary, required assumptions, response structure,
 
 ## Algorithms and Integration
 
-| Algorithm                     | Used for                  | Integration                                                                               |
-| ----------------------------- | ------------------------- | ----------------------------------------------------------------------------------------- |
-| Trie                          | Fast prefix lookup        | Destination autocomplete API                                                              |
-| Levenshtein and fuzzy scoring | Typo tolerance            | Destination and hotel search                                                              |
-| Haversine formula             | Geographic distance       | Hotel ranking and attraction route metrics                                                |
-| Nearest neighbor and 2-opt    | Route ordering            | Haversine straight-line distance; provider distances accepted when available              |
-| Constraint-aware scheduling   | Feasibility and reasons   | Hours, reservations, unavailable periods, trip dates, travel caps                         |
-| 0/1 knapsack                  | Experience maximization   | Activity selection under the activity budget                                              |
+| Algorithm                     | Used for                      | Integration                                                                                                                                  |
+| ----------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Trie                          | Fast prefix lookup            | Destination autocomplete API                                                                                                                 |
+| Levenshtein and fuzzy scoring | Typo tolerance                | Destination and hotel search                                                                                                                 |
+| Haversine formula             | Geographic distance           | Hotel ranking and attraction route metrics                                                                                                   |
+| Nearest neighbor and 2-opt    | Route ordering                | Haversine straight-line estimate unless a route distance is explicitly supplied                                                              |
+| Constraint-aware scheduling   | Feasibility and reasons       | Hours, reservations, unavailable periods, trip dates, travel caps                                                                            |
+| 0/1 knapsack                  | Experience maximization       | Activity selection under the activity budget                                                                                                 |
 | Weighted scoring              | Explainable candidate ranking | Supplied hotel/restaurant rating, price, distance, cuisine/dietary preferences, source reliability; model-generated inputs remain unverified |
-| Cosine similarity             | Related-trip ranking      | `similarTo` saved-trip queries                                                            |
-| Priority queue and Top-K      | Ranked aggregation        | Recommendation utilities and admin analytics                                              |
-| LRU plus TTL cache            | Reuse and bounded memory  | AI plans and destination suggestions                                                      |
-| Sliding window                | Development abuse control | Fallback when Arcjet is not configured                                                    |
+| Cosine similarity             | Related-trip ranking          | `similarTo` saved-trip queries                                                                                                               |
+| Priority queue and Top-K      | Ranked aggregation            | Recommendation utilities and admin analytics                                                                                                 |
+| LRU plus TTL cache            | Reuse and bounded memory      | AI plans and destination suggestions                                                                                                         |
+| Sliding window                | Development abuse control     | Fallback when Arcjet is not configured                                                                                                       |
 
-The application does not claim road-network Dijkstra or A\* routing. It currently has no configured road-routing provider, so Haversine is labeled as a straight-line estimate and no exact travel times are shown. Optimization also calculates a contextual budget allocation and a measurable heuristic itinerary-quality score. See [the architecture notes](docs/ARCHITECTURE.md#ai-and-travel-facts) for its inputs and current data limitations.
+The application does not claim road-network Dijkstra or A\* routing. The user-facing planner has no verified live route provider; Haversine is a straight-line estimate, not travel directions. Budget allocation and quality scores are deterministic heuristics over supplied inputs, not measured trip outcomes or confirmed costs. See [the architecture diagrams](docs/ARCHITECTURE.md) and [route optimizer notes](docs/ROUTING-OPTIMIZATION.md).
 
 ## Testing and Quality Checks
 
@@ -355,6 +409,7 @@ Run the full local verification sequence:
 npm run typecheck
 npm run lint
 npm test
+npm audit
 npm run prisma:validate
 npm run build
 npm run test:integration
@@ -362,6 +417,12 @@ npm run test:e2e
 ```
 
 `npm test` runs deterministic unit and mocked route-security tests without live providers or database writes. `npm run test:integration` requires a disposable local PostgreSQL database in `TEST_DATABASE_URL`, with a database name containing `test`; it checks transaction rollback and database constraints. `npm run test:e2e` requires a disposable Clerk test account or `E2E_AUTH_STATE`, test Clerk keys, and a browser; network responses use deterministic fixtures. Never use production credentials or user data in these test suites. See [the security audit](docs/SECURITY-AUDIT.md) for the latest actual results and coverage limits.
+
+### Recorded engineering evidence
+
+The Phase 13 audit baseline recorded lint and typecheck passing, 170 unit/mocked route tests across 33 files passing, Prisma schema validation passing, and `npm audit` reporting zero vulnerabilities. For this portfolio update, lint and typecheck pass again, all 170 unit/mocked route tests pass again, and Playwright discovers both browser tests. The completed production build before the final source-registry-only change passed; a later repeat compiled but could not start Next.js's TypeScript worker in the Windows sandbox (`spawn EPERM`), and its elevated rerun returned no result. Do not present the final repeat as passed. The database integration suite and authenticated E2E journey have not run because disposable PostgreSQL and Clerk test setup are unavailable. See [FINAL-QUALITY-REPORT.md](docs/FINAL-QUALITY-REPORT.md) for exact command scope.
+
+The RAG regression set is eight queries over five Jaipur documents. Its supported lexical name queries have Recall@5 and MRR of 1.00; semantic/vector evaluation is not run by this offline command. No application latency, throughput, Web Vitals, or live model/provider cost measurement is recorded. Optimizer cost and route values are estimates derived from supplied fixture/model inputs, not measured real-trip outcomes.
 
 The curated catalog and retrieval corpus have deterministic checks:
 
@@ -400,9 +461,27 @@ Deterministic route, schedule, budget, and geographic grouping behavior is docum
 - `lib/config.ts` centralizes model, cache, queue, and pagination defaults.
 - `lib/observability/` provides structured, redacted application logs.
 - `lib/auth-user.ts`, `lib/admin.ts`, `lib/rate-limit.ts`, and `lib/db.ts` isolate identity, authorization, abuse controls, and persistence.
-- React client components are limited to interactive workflows; static city showcase content is rendered by the server around its interactive carousel.
+- React client components serve interactive workflows; Explore India destination detail pages are server-rendered from validated datasets.
 
 AI-generated venue facts, prices, hours, ratings, and coordinates are unverified. The app does not provide bookings, collaboration, live traffic, or live weather. Saved trips can be shared through owner-controlled, revocable links that expose only the itinerary activity projection; see [frontend product UX](docs/FRONTEND-PRODUCT-UX.md).
+
+## Known limitations and roadmap
+
+### Before a public beta
+
+- Expand the corpus only with content whose source, reuse rights, attribution, and freshness are reviewed. Until itinerary fact coverage is adequate, keep the evidence gate closed and the planner's abstention visible.
+- Complete privacy, terms, cookie/analytics disclosure, support contact, and account deletion review with the responsible product/legal owners.
+- Run database integration and authenticated browser journeys against disposable local resources; rehearse restore and migration recovery in staging.
+- Verify actual production credentials, selected model/provider terms, Arcjet decisions, provider attribution, alert delivery, and aggregate cost/quota controls.
+- Assign named release, data, privacy, and incident owners; complete keyboard/screen-reader/mobile checks.
+
+### Later improvements
+
+- Add freshness recrawl/review tooling and expand semantic retrieval evaluation beyond the current Jaipur lexical fixture.
+- Add durable jobs, notification delivery, and shared caching only with a measured operational need and idempotent recovery design.
+- Add booking, transport, event, or broad destination coverage only after data rights, user-facing behavior, support, and live integration testing are established.
+
+The [launch checklist](docs/PRODUCTION-LAUNCH-CHECKLIST.md) and [final quality report](docs/FINAL-QUALITY-REPORT.md) track current evidence and blockers.
 
 ## Deployment Notes
 
@@ -412,7 +491,7 @@ For production deployment:
 2. Use a production PostgreSQL database.
 3. Apply the committed migrations with `npm run db:deploy`. Create future migrations locally with `npm run db:migrate` and commit them.
 4. Build the application with `npm run build`.
-5. Start the app with `npm run start`, or deploy it on a Next.js-compatible platform such as Vercel.
+5. Start the app with `npm run start`, or deploy on a Next.js-compatible platform after verifying the chosen platform's build, runtime, storage, and environment behavior. No specific hosted deployment is certified by this repository audit.
 6. Set `ARCJET_KEY` in production. API routes fail closed when rate limiting is not configured in production.
 7. Set `ADMIN_USERS` for the admin dashboard and `CRON_SECRET` before enabling reminder polling.
 8. Verify Clerk deletion settings, provider account terms, alert delivery, backup restoration, and the primary journey in staging before beta. See [the production launch checklist](docs/PRODUCTION-LAUNCH-CHECKLIST.md); a successful build does not establish launch readiness.

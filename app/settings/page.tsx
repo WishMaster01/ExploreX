@@ -26,7 +26,7 @@ export default function SettingsPage() {
           </p>
           <Link
             href="/api/users/export"
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-orange-200 px-4 font-semibold text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-200"
+            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-orange-200 px-4 font-semibold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-200"
           >
             Download my data
           </Link>
