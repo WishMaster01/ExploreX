@@ -6,6 +6,7 @@ import {
   createTravelDataImportPlan,
   findLikelyDuplicateNames,
 } from "../lib/travel-data/import.ts";
+import { computeDestinationReadiness } from "../lib/domain/destination-validation.ts";
 import {
   travelDestinationManifestSchema,
   travelDestinationCatalogSchema,
@@ -35,6 +36,8 @@ const collections = {
 const issues = [];
 const verificationStatuses = [
   "VERIFIED",
+  "PROVIDER_SOURCED",
+  "COMMUNITY_VERIFIED",
   "NEEDS_REVIEW",
   "ESTIMATED",
   "AI_GENERATED",
@@ -54,7 +57,7 @@ const summary = {
 
 function addStatusCount(record) {
   const status =
-    record.status ?? record.verificationStatus ?? record.provenance?.status;
+    record.verificationStatus ?? record.status ?? record.provenance?.status;
   if (Object.hasOwn(summary.verificationStatuses, status))
     summary.verificationStatuses[status] += 1;
 }
@@ -108,6 +111,8 @@ const taxonomyIds = new Set([
   ]) ?? []),
   ...(taxonomy?.tags.map(({ id }) => id) ?? []),
 ]);
+const categoryIds = new Set(taxonomy?.categories.map(({ id }) => id) ?? []);
+const tagIds = new Set(taxonomy?.tags.map(({ id }) => id) ?? []);
 const sourcesById = new Map(
   registry?.sources.map((source) => [source.id, source]) ?? [],
 );
@@ -283,6 +288,26 @@ for (const destination of validDestinationCatalog) {
             path: "categoryIds",
             message: `Unknown taxonomy ID ${categoryId}`,
           });
+      if (
+        record.coordinates &&
+        (!Number.isFinite(record.coordinates.latitude) ||
+          Math.abs(record.coordinates.latitude) > 90 ||
+          !Number.isFinite(record.coordinates.longitude) ||
+          Math.abs(record.coordinates.longitude) > 180)
+      )
+        issues.push({
+          file,
+          id: record.id,
+          path: "coordinates",
+          message: "Invalid latitude or longitude",
+        });
+      if (record.verificationStatus === "VERIFIED" && !record.sourceRefs.length)
+        issues.push({
+          file,
+          id: record.id,
+          path: "sourceRefs",
+          message: "Verified record has no source reference",
+        });
       for (const sourceId of record.sourceRefs) {
         const source = sourcesById.get(sourceId);
         if (!source)
@@ -397,6 +422,27 @@ for (const destination of validDestinationCatalog) {
           path: "destinationDestinationId",
           message: `Unknown route destination ${record.destinationDestinationId}`,
         });
+    }
+  }
+  const nameCollections = ["places", "hotels", "restaurants"];
+  for (const collection of nameCollections) {
+    const records = recordCollections[collection] ?? [];
+    const globalNames = new Map();
+    for (const record of records) {
+      const normalized = record.name
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLocaleLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+      if (globalNames.has(normalized))
+        issues.push({
+          file: `${directory}/${collection}.json`,
+          id: record.id,
+          path: "name",
+          message: `Duplicate normalized ${collection} name also found in ${globalNames.get(normalized)}`,
+        });
+      else globalNames.set(normalized, record.id);
     }
   }
 
@@ -705,6 +751,22 @@ function manifestFor(destinationId, data, generatedAt) {
         issue.file !== `${directory}/manifest.json`,
     )
     .map((issue) => `${issue.id ?? ""} ${issue.path}: ${issue.message}`.trim());
+  const destination = data.destination;
+  const readiness = computeDestinationReadiness({
+    destination,
+    places: data.recordCollections.places ?? [],
+    hotels: data.recordCollections.hotels ?? [],
+    restaurants: data.recordCollections.restaurants ?? [],
+    experiences: data.recordCollections.experiences ?? [],
+    events: data.recordCollections.events ?? [],
+    images: data.recordCollections.images ?? [],
+    issues: issues.filter(
+      (issue) =>
+        (issue.file.startsWith(`${directory}/`) ||
+          issue.id === destinationId) &&
+        issue.file !== `${directory}/manifest.json`,
+    ),
+  });
   return {
     schemaVersion: "1.0.0",
     destinationId,
@@ -716,13 +778,17 @@ function manifestFor(destinationId, data, generatedAt) {
       ([key, count]) =>
         key !== "destination" &&
         count > 0 &&
-        !(key === "travelGuide" && data.guide?.verificationStatus === "UNAVAILABLE"),
+        !(
+          key === "travelGuide" &&
+          data.guide?.verificationStatus === "UNAVAILABLE"
+        ),
     )
       ? "partial"
       : "not_started",
     validationStatus: validationIssues.length ? "invalid" : "valid",
     issues: validationIssues,
     lastSuccessfulImportAt: null,
+    readiness,
   };
 }
 
@@ -740,8 +806,9 @@ async function writeCoverageReport() {
   const statusCell = (rows, status) =>
     rows.filter(
       (record) =>
-        (record.status ?? record.verificationStatus ?? record.provenance?.status) ===
-        status,
+        (record.status ??
+          record.verificationStatus ??
+          record.provenance?.status) === status,
     ).length;
   const recordSourceCount = (rows) =>
     rows.filter((record) => {
@@ -824,16 +891,32 @@ async function writeCoverageReport() {
       rows,
       "data/destinations/",
     ]),
-    ["travel guides (including unavailable placeholders)", guideRows, "data/destinations/"],
-    ["taxonomy categories", taxonomy?.categories ?? [], "data/catalogs/travel-taxonomy.json"],
+    [
+      "travel guides (including unavailable placeholders)",
+      guideRows,
+      "data/destinations/",
+    ],
+    [
+      "taxonomy categories",
+      taxonomy?.categories ?? [],
+      "data/catalogs/travel-taxonomy.json",
+    ],
     [
       "taxonomy subcategories",
       taxonomy?.categories.flatMap((category) => category.subcategories) ?? [],
       "data/catalogs/travel-taxonomy.json",
     ],
-    ["taxonomy tags", taxonomy?.tags ?? [], "data/catalogs/travel-taxonomy.json"],
+    [
+      "taxonomy tags",
+      taxonomy?.tags ?? [],
+      "data/catalogs/travel-taxonomy.json",
+    ],
     ["source registry", sourceRows, "data/catalogs/source-registry.json"],
-    ["destination manifests", manifestRows.filter(Boolean), "data/destinations/"],
+    [
+      "destination manifests",
+      manifestRows.filter(Boolean),
+      "data/destinations/",
+    ],
   ];
   const threshold = Date.now() - 365 * 86_400_000;
   const lines = [
@@ -852,7 +935,10 @@ async function writeCoverageReport() {
   ];
   for (const [name, rows, filePrefix] of reportDatasets) {
     const related = issues.filter((issue) => issue.file.startsWith(filePrefix));
-    const metadataOnly = name.startsWith("taxonomy") || name === "source registry" || name === "destination manifests";
+    const metadataOnly =
+      name.startsWith("taxonomy") ||
+      name === "source registry" ||
+      name === "destination manifests";
     const missing = related.filter(
       (issue) =>
         /required|undefined/i.test(issue.message) ||
@@ -905,14 +991,12 @@ async function writeCoverageReport() {
     );
     const guideStatus = data.guide?.verificationStatus ?? "MISSING";
     const physicalCounts = data.counts;
-    const manifest = manifestRows[
-      [...recordsByDestination.keys()].indexOf(id)
-    ];
+    const manifest = manifestRows[[...recordsByDestination.keys()].indexOf(id)];
     const manifestMatches = Boolean(
       manifest &&
-        Object.entries(physicalCounts).every(
-          ([name, count]) => manifest.recordCounts?.[name] === count,
-        ),
+      Object.entries(physicalCounts).every(
+        ([name, count]) => manifest.recordCounts?.[name] === count,
+      ),
     );
     const hasUsefulCoverage =
       Object.values(data.recordCollections).some((rows) => rows.length > 0) ||
@@ -929,7 +1013,10 @@ async function writeCoverageReport() {
     "## Findings and source policy",
     "",
     `- Verification status totals across travel records: ${verificationStatuses.map((status) => `${status} ${summary.verificationStatuses[status]}`).join(", ")}.`,
-    `- Empty datasets: ${Object.entries(entityRows).filter(([, rows]) => rows.length === 0).map(([name]) => name).join(", ")}; these are incomplete inventories.`,
+    `- Empty datasets: ${Object.entries(entityRows)
+      .filter(([, rows]) => rows.length === 0)
+      .map(([name]) => name)
+      .join(", ")}; these are incomplete inventories.`,
     "## Data quality notes",
     "",
     `- Missing dataset files: ${issues.filter((issue) => issue.message === "Required dataset file is missing").length}.`,

@@ -1,31 +1,23 @@
+import { readFileSync, existsSync } from "node:fs";
+import path from "node:path";
 import {
   knowledgeDocumentInputSchema,
   ragSourcesRegistrySchema,
 } from "./schemas.ts";
-import { z } from "zod";
 import type { RagSource } from "./schemas.ts";
 import type { KnowledgeDocumentInput } from "./core.ts";
+import {
+  travelDestinationCatalogSchema,
+  travelPlaceSchema,
+  type TravelDestination,
+} from "../domain/travel-data-schemas.ts";
 import sourceRegistryJson from "../../data/catalogs/source-registry.json" with { type: "json" };
-import jaipurDestinationJson from "../../data/destinations/jaipur-in/destination.json" with { type: "json" };
-import jaipurPlacesJson from "../../data/destinations/jaipur-in/places.json" with { type: "json" };
+import destinationCatalogJson from "../../data/catalogs/destinations.json" with { type: "json" };
 
 const registry = ragSourcesRegistrySchema.parse(sourceRegistryJson).sources;
-const jaipurDestination = z
-  .object({
-    id: z.string().min(1),
-    name: z.string().min(1),
-    categoryIds: z.array(z.string()),
-    coordinates: z
-      .object({
-        latitude: z.number().min(-90).max(90),
-        longitude: z.number().min(-180).max(180),
-      })
-      .optional(),
-    lastVerifiedAt: z.string().date(),
-  })
-  .passthrough()
-  .parse(jaipurDestinationJson);
-const jaipurPlaces = jaipurPlacesJson;
+const destinationCatalog = travelDestinationCatalogSchema.parse(
+  destinationCatalogJson,
+).destinations;
 
 export const ragSources: RagSource[] = registry;
 
@@ -37,66 +29,105 @@ function curateInput(input: KnowledgeDocumentInput): KnowledgeDocumentInput {
   return knowledgeDocumentInputSchema.parse(input);
 }
 
-function buildInitialCorpus(): KnowledgeDocumentInput[] {
+function loadPlacesForDestination(destinationId: string) {
+  const placesPath = path.join(
+    process.cwd(),
+    "data",
+    "destinations",
+    destinationId,
+    "places.json",
+  );
+  if (!existsSync(placesPath)) return [];
+  try {
+    const raw = JSON.parse(readFileSync(placesPath, "utf8"));
+    return travelPlaceSchema.array().parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+function buildDestinationDocuments(
+  destination: TravelDestination,
+): KnowledgeDocumentInput[] {
   const documents: KnowledgeDocumentInput[] = [];
-  const destinationSource = findSource("rajasthan-tourism-jaipur");
   if (
-    destinationSource?.currentUse === "used" &&
-    destinationSource.licenseStatus === "attribution_required"
+    destination.status !== "VERIFIED" &&
+    destination.status !== "PROVIDER_SOURCED"
   ) {
+    return documents;
+  }
+
+  const identitySource = destination.sourceRefs
+    .map(findSource)
+    .find(
+      (candidate) =>
+        candidate?.currentUse === "used" &&
+        candidate.licenseStatus === "attribution_required" &&
+        !candidate.storagePolicy.toLowerCase().includes("coordinate"),
+    );
+
+  if (identitySource) {
     documents.push(
       curateInput({
-        sourceId: destinationSource.id,
-        sourceDocumentId: "destination:jaipur-in:identity",
-        title: "Jaipur",
-        content: "Jaipur",
-        destinationId: jaipurDestination.id,
-        categoryIds: jaipurDestination.categoryIds,
+        sourceId: identitySource.id,
+        sourceDocumentId: `destination:${destination.id}:identity`,
+        title: destination.name,
+        content: destination.shortDescription ?? destination.name,
+        destinationId: destination.id,
+        categoryIds: destination.categoryIds,
         factTypes: ["destination_identity"],
         language: "en",
-        verificationStatus: "VERIFIED",
-        sourceUrl: destinationSource.url,
-        attribution: destinationSource.attribution,
-        license: destinationSource.license,
-        storagePolicy: destinationSource.storagePolicy,
-        lastVerifiedAt: "2026-10-28",
+        verificationStatus: destination.status,
+        sourceUrl: identitySource.url,
+        attribution: identitySource.attribution,
+        license: identitySource.license,
+        storagePolicy: identitySource.storagePolicy,
+        lastVerifiedAt: destination.lastVerifiedAt ?? undefined,
       }),
     );
   }
 
-  const coordinateSource = findSource("jaipur-municipal-city-profile");
-  const coordinates = jaipurDestination.coordinates;
-  if (
-    coordinateSource?.currentUse === "used" &&
-    coordinateSource.licenseStatus === "attribution_required" &&
-    coordinateSource.storagePolicy.toLowerCase().includes("coordinate") &&
-    coordinates
-  ) {
-    const content = `City-center coordinate: latitude ${coordinates.latitude}, longitude ${coordinates.longitude}. This identifies the city center, not an attraction.`;
+  const coordinateSource = destination.sourceRefs
+    .map(findSource)
+    .find(
+      (candidate) =>
+        candidate?.currentUse === "used" &&
+        candidate.licenseStatus === "attribution_required" &&
+        candidate.storagePolicy.toLowerCase().includes("coordinate"),
+    );
+
+  if (coordinateSource && destination.coordinates) {
+    const content = `City-center coordinate: latitude ${destination.coordinates.latitude}, longitude ${destination.coordinates.longitude}. This identifies the city center, not an attraction.`;
     documents.push(
       curateInput({
         sourceId: coordinateSource.id,
-        sourceDocumentId: `destination:${jaipurDestination.id}:city-center-coordinate`,
-        title: "Jaipur city-center coordinate",
+        sourceDocumentId: `destination:${destination.id}:city-center-coordinate`,
+        title: `${destination.name} city-center coordinate`,
         content,
-        destinationId: jaipurDestination.id,
+        destinationId: destination.id,
         categoryIds: [],
         factTypes: ["city_center_coordinate"],
         language: "en",
-        verificationStatus: "VERIFIED",
+        verificationStatus: destination.status,
         sourceUrl: coordinateSource.url,
         attribution: coordinateSource.attribution,
         license: coordinateSource.license,
         storagePolicy: coordinateSource.storagePolicy,
-        lastVerifiedAt: "2026-10-28",
-        latitude: coordinates.latitude,
-        longitude: coordinates.longitude,
+        lastVerifiedAt: destination.lastVerifiedAt ?? undefined,
+        latitude: destination.coordinates.latitude,
+        longitude: destination.coordinates.longitude,
       }),
     );
   }
 
-  for (const place of jaipurPlaces) {
-    if (place.verificationStatus !== "VERIFIED") continue;
+  const places = loadPlacesForDestination(destination.id);
+  for (const place of places) {
+    if (
+      place.verificationStatus !== "VERIFIED" &&
+      place.verificationStatus !== "PROVIDER_SOURCED"
+    ) {
+      continue;
+    }
     const source = place.sourceRefs
       .map(findSource)
       .find(
@@ -111,28 +142,44 @@ function buildInitialCorpus(): KnowledgeDocumentInput[] {
         sourceId: source.id,
         sourceDocumentId: `place:${place.id}:name`,
         title: place.name,
-        content: place.name,
+        content: place.description ?? place.name,
         destinationId: place.destinationId,
         categoryIds: place.categoryIds,
         factTypes: ["place_name"],
         language: "en",
-        verificationStatus: "VERIFIED",
+        verificationStatus: place.verificationStatus,
         sourceUrl: source.url,
         attribution: source.attribution,
         license: source.license,
         storagePolicy: source.storagePolicy,
         lastVerifiedAt: place.lastVerifiedAt ?? undefined,
+        ...(place.coordinates
+          ? {
+              latitude: place.coordinates.latitude,
+              longitude: place.coordinates.longitude,
+            }
+          : {}),
       }),
     );
   }
+
   return documents;
 }
 
-export const curatedKnowledgeDocuments = buildInitialCorpus();
-export const supportedKnowledgeDestinations = [
-  {
-    id: jaipurDestination.id,
-    name: jaipurDestination.name,
-    aliases: ["pink city"],
-  },
-];
+export const curatedKnowledgeDocuments: KnowledgeDocumentInput[] =
+  destinationCatalog.flatMap(buildDestinationDocuments);
+
+export const supportedKnowledgeDestinations = destinationCatalog.map(
+  (destination) => ({
+    id: destination.id,
+    name: destination.name,
+    aliases: [
+      ...new Set(
+        [
+          ...(destination.city ? [destination.city] : []),
+          ...destination.aliases,
+        ].filter(Boolean),
+      ),
+    ],
+  }),
+);

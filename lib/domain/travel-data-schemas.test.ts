@@ -17,6 +17,7 @@ import {
   travelRouteSchema,
   travelSourceRegistrySchema,
   travelTaxonomySchema,
+  travelProvenanceSchema,
 } from "./travel-data-schemas";
 import {
   applyTravelDataImportPlan,
@@ -277,6 +278,36 @@ describe("canonical travel data contracts", () => {
     ).toBe(false);
   });
 
+  it("requires provenance for trusted and provider-sourced facts", () => {
+    expect(
+      travelProvenanceSchema.safeParse({
+        ...needsReview,
+        status: "PROVIDER_SOURCED",
+        provider: "fixture",
+      }).success,
+    ).toBe(true);
+    expect(
+      travelProvenanceSchema.safeParse({
+        ...needsReview,
+        status: "COMMUNITY_VERIFIED",
+      }).success,
+    ).toBe(true);
+    expect(
+      travelProvenanceSchema.safeParse({ ...needsReview, status: "VERIFIED" })
+        .success,
+    ).toBe(false);
+    expect(
+      travelPlaceSchema.safeParse({
+        ...base,
+        verificationStatus: "AI_GENERATED",
+        provenance: { ...needsReview, status: "AI_GENERATED" },
+        lastVerifiedAt: null,
+        name: "Synthetic place",
+        placeType: "attraction",
+      }).success,
+    ).toBe(true);
+  });
+
   it("validates every generated destination manifest and its record counts", async () => {
     const root = process.cwd();
     const catalog = travelDestinationCatalogSchema.parse(rawDestinationCatalog);
@@ -292,6 +323,12 @@ describe("canonical travel data contracts", () => {
         travelDestinationManifestSchema.safeParse(manifest).success,
         destination.id,
       ).toBe(true);
+      expect(manifest.readiness.planner).toBe("not_ready");
+      expect(manifest.readiness.attractions).toBe(
+        destination.id === "jaipur-in" ? "partial" : "fail",
+      );
+      expect(manifest.readiness).toHaveProperty("restaurants");
+      expect(manifest.readiness).toHaveProperty("images");
       expect(manifest.recordCounts.travelGuide, destination.id).toBe(1);
       expect(manifest.datasets.travelGuide.recordCount, destination.id).toBe(1);
       expect(manifest.datasets.travelGuide.sourceCoverage, destination.id).toBe(
@@ -335,7 +372,7 @@ describe("canonical travel data contracts", () => {
     expect(report).toContain("taxonomy categories | 16");
     expect(report).toContain("taxonomy subcategories | 17");
     expect(report).toContain("taxonomy tags | 3");
-    expect(report).toContain("source registry | 14");
+    expect(report).toContain("source registry | 15");
     expect(report).toContain("destination manifests | 41");
     expect(report).toContain(
       "AI-generated description is never counted as evidence",

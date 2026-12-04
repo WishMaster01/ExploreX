@@ -1,6 +1,6 @@
 # Travel data coverage and audit
 
-Generated: 2026-11-24T14:47:45.066Z
+Generated: 2026-12-04T04:12:05.496Z
 
 Canonical destinations: **41**; physical destination folders: **41**; destination manifests: **41**.
 
@@ -10,70 +10,70 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 
 | Dataset | Actual records | Source-identifiable | Rights metadata | VERIFIED | NEEDS_REVIEW | ESTIMATED | AI_GENERATED | USER_PROVIDED | UNAVAILABLE | Missing fields | Invalid coordinates | Duplicate IDs | Broken references | Stale >365d |
 | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| destinations | 41 | 1 | 3/3 linked source policies documented | 1 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| places | 4 | 4 | 3/3 linked source policies documented | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| restaurants | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hotels | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| experiences | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| events | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| routes | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| travel guides (including unavailable placeholders) | 41 | 0 | none (no linked sources) | 0 | 1 | 0 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 |
-| taxonomy categories | 16 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| taxonomy subcategories | 17 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| taxonomy tags | 3 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| source registry | 14 | N/A | 14/14 complete | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| destination manifests | 41 | N/A | inherited from registry | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| destinations | 41 | 1 | 3/3 linked source policies documented | 1 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| places | 4 | 4 | 3/3 linked source policies documented | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| restaurants | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| hotels | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| experiences | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| events | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| routes | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| travel guides (including unavailable placeholders) | 41 | 0 | none (no linked sources) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 |
+| taxonomy categories | 16 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| taxonomy subcategories | 17 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| taxonomy tags | 3 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| source registry | 15 | N/A | 15/15 complete | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| destination manifests | 41 | N/A | inherited from registry | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 
 
 ## Per-destination inventory
 
 | Destination ID | Places | Restaurants | Hotels | Experiences | Events | Routes | Guide file record | Verified | Needs review | Estimated | AI generated | User provided | Unavailable | Manifest count matches files | Coverage | Validation issues |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | ---: |
-| mumbai-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| delhi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| bengaluru-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| goa-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| jaipur-in | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 5 | 1 | 0 | 0 | 0 | 0 | yes | partial | 0 |
-| agra-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| varanasi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| kochi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| manali-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| srinagar-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| udaipur-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| chennai-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| hyderabad-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| kolkata-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| pune-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| tokyo-japan | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| kyoto-japan | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| paris-france | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| london-united-kingdom | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| rome-italy | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| venice-italy | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| barcelona-spain | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| amsterdam-netherlands | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| dubai-united-arab-emirates | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| singapore-singapore | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| bangkok-thailand | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| bali-indonesia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| male-maldives | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| istanbul-turkiye | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| new-york-city-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| san-francisco-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| los-angeles-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| toronto-canada | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| vancouver-canada | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| sydney-australia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| melbourne-australia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| cape-town-south-africa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| cairo-egypt | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| reykjavik-iceland | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| santorini-greece | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| maldives | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| mumbai-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| delhi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| bengaluru-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| goa-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| jaipur-in | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | yes | partial | 0 |
+| agra-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| varanasi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| kochi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| manali-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| srinagar-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| udaipur-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| chennai-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| hyderabad-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| kolkata-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| pune-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| tokyo-japan | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| kyoto-japan | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| paris-france | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| london-united-kingdom | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| rome-italy | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| venice-italy | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| barcelona-spain | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| amsterdam-netherlands | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| dubai-united-arab-emirates | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| singapore-singapore | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| bangkok-thailand | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| bali-indonesia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| male-maldives | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| istanbul-turkiye | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| new-york-city-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| san-francisco-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| los-angeles-usa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| toronto-canada | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| vancouver-canada | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| sydney-australia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| melbourne-australia | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| cape-town-south-africa | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| cairo-egypt | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| reykjavik-iceland | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| santorini-greece | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
+| maldives | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
 
 ## Findings and source policy
 
-- Verification status totals across travel records: VERIFIED 5, NEEDS_REVIEW 41, ESTIMATED 0, AI_GENERATED 0, USER_PROVIDED 0, UNAVAILABLE 40.
+- Verification status totals across travel records: VERIFIED 5, PROVIDER_SOURCED 0, COMMUNITY_VERIFIED 0, NEEDS_REVIEW 41, ESTIMATED 0, AI_GENERATED 0, USER_PROVIDED 0, UNAVAILABLE 40.
 - Empty datasets: restaurants, hotels, experiences, events, routes; these are incomplete inventories.
 ## Data quality notes
 
@@ -84,7 +84,7 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 - Duplicate records: 0; duplicate detection covers stable IDs globally and normalized names within each entity dataset.
 - Records that need review or are unavailable: 81.
 - Stale verified records (older than 365 days): 0.
-- License, attribution, and storage policy fields are present in 14/14 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
+- License, attribution, and storage policy fields are present in 15/15 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
 - The four canonical Jaipur place records contain sourced names only; guide factualClaims are empty. No AI-generated content is included as evidence. The 40 legacy destination coordinates are preserved for compatibility but remain unsupported pending source review; no record has been invented to fill empty datasets.
 - Phase 2 compatibility files under data/{places,restaurants,hotels,experiences,travel-guides}/jaipur.json remain separate from the canonical per-destination set. The legacy places file has four sourced-name records and the legacy guide is an editorial status summary; its PROVIDER_SOURCED/CURATED labels are not the canonical verification vocabulary. The legacy data/manifests/jaipur.json counts match those compatibility files.
 - Source URLs were not re-fetched during this local audit. Record lastVerifiedAt is therefore reported as stored, not independently confirmed during this run.

@@ -13,6 +13,8 @@ const httpsUrl = z
   .refine((value) => new URL(value).protocol === "https:");
 const sourceStatus = z.enum([
   "VERIFIED",
+  "PROVIDER_SOURCED",
+  "COMMUNITY_VERIFIED",
   "ESTIMATED",
   "USER_PROVIDED",
   "AI_GENERATED",
@@ -46,6 +48,17 @@ export const travelProvenanceSchema = z
           "Verified facts require an identifiable source URL or provider record ID",
       });
     }
+    if (
+      value.status === "PROVIDER_SOURCED" &&
+      !value.provider &&
+      !value.sourceUrl &&
+      !value.providerRecordId
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["provider"],
+        message: "Provider-sourced facts require provider or source identity",
+      });
   });
 
 export const travelTaxonomySchema = z
@@ -227,6 +240,11 @@ export const travelDestinationSchema = z
     aliases: z.array(z.string().trim().min(1).max(160)).max(30),
     coordinates: coordinate.nullable(),
     timeZone: z.string().trim().min(1).max(80).nullable(),
+    shortDescription: z.string().trim().max(500).optional(),
+    longDescription: z.string().trim().max(4_000).optional(),
+    bestTimeToVisit: z.array(z.string().trim().min(2).max(300)).optional(),
+    seasons: z.array(z.string().trim().min(2).max(100)).optional(),
+    tags: z.array(slug).max(50).optional(),
     popularity: z.number().finite().min(0).max(100),
     categoryIds: categories,
     sourceRefs,
@@ -284,6 +302,7 @@ export const travelPlaceSchema = z
   .object({
     ...recordBase,
     name: z.string().trim().min(2).max(200),
+    slug: slug.optional(),
     placeType: z.enum([
       "attraction",
       "landmark",
@@ -296,17 +315,73 @@ export const travelPlaceSchema = z
     coordinates: coordinate.optional(),
     address: z.string().trim().min(2).max(500).optional(),
     description: z.string().trim().max(2_000).optional(),
+    locality: z.string().trim().min(1).max(200).optional(),
+    openingHours: z
+      .record(z.string(), z.string().trim().min(1).max(200))
+      .optional(),
+    closedDays: z.array(z.string().trim().min(2).max(20)).optional(),
+    ticketPrice: z
+      .object({
+        amount: z.number().finite().nonnegative(),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        status: z.enum(["estimated", "quoted", "unavailable"]),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    durationMinutes: z
+      .number()
+      .int()
+      .positive()
+      .max(100_000)
+      .nullable()
+      .optional(),
+    bestVisitTime: z.string().trim().max(200).nullable().optional(),
+    accessibility: z.array(z.string().trim().min(2).max(200)).optional(),
+    familyFriendly: z.boolean().optional(),
+    photographyAllowed: z.boolean().nullable().optional(),
+    indoorOutdoor: z.enum(["indoor", "outdoor", "mixed", "unknown"]).optional(),
+    seasonalAvailability: z.array(z.string().trim().min(2).max(100)).optional(),
+    officialUrl: httpsUrl.nullable().optional(),
   })
   .strict()
-  .superRefine(checkStatus);
+  .superRefine((record, context) => {
+    checkStatus(record, context);
+    validateOpeningHoursConsistency(
+      record.openingHours,
+      record.closedDays,
+      context,
+    );
+  });
 
 export const travelRestaurantSchema = z
   .object({
     ...recordBase,
     name: z.string().trim().min(2).max(200),
     cuisineTags: z.array(slug).max(30),
+    mealTypes: z.array(slug).optional(),
+    priceRange: z
+      .object({
+        minimum: z.number().finite().nonnegative(),
+        maximum: z.number().finite().nonnegative(),
+        status: z.enum(["estimated", "quoted", "unavailable"]),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable()
+      .optional(),
     coordinates: coordinate.optional(),
     address: z.string().trim().min(2).max(500).optional(),
+    locality: z.string().trim().min(1).max(200).optional(),
+    openingHours: z
+      .record(z.string(), z.string().trim().min(1).max(200))
+      .optional(),
+    signatureItems: z.array(z.string().trim().min(2).max(200)).optional(),
+    officialUrl: httpsUrl.nullable().optional(),
     dietaryOptions: z.array(z.string().trim().min(2).max(100)).optional(),
     accessibility: z.array(z.string().trim().min(2).max(150)).optional(),
   })
@@ -322,12 +397,54 @@ export const travelRestaurantSchema = z
         path: ["sourceRefs"],
         message: "Dietary and accessibility claims require source references",
       });
+    if (
+      record.priceRange &&
+      record.priceRange.maximum < record.priceRange.minimum
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["priceRange", "maximum"],
+        message: "Price range maximum must not be below minimum",
+      });
+    if (
+      record.priceRange &&
+      record.priceRange.status !== "unavailable" &&
+      !record.currency
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currency"],
+        message: "Available price ranges require a currency",
+      });
+    validateOpeningHoursConsistency(record.openingHours, undefined, context);
   });
 
 export const travelHotelSchema = z
   .object({
     ...recordBase,
     name: z.string().trim().min(2).max(200),
+    priceRange: z
+      .object({
+        minimum: z.number().finite().nonnegative(),
+        maximum: z.number().finite().nonnegative(),
+        status: z.enum(["estimated", "quoted", "unavailable"]),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    currency: z
+      .string()
+      .regex(/^[A-Z]{3}$/)
+      .nullable()
+      .optional(),
+    rating: z.number().finite().min(0).max(5).nullable().optional(),
+    amenities: z.array(z.string().trim().min(2).max(100)).optional(),
+    roomTypes: z.array(z.string().trim().min(2).max(100)).optional(),
+    familyFriendly: z.boolean().optional(),
+    coupleFriendly: z.boolean().optional(),
+    backpackerFriendly: z.boolean().optional(),
+    locality: z.string().trim().min(1).max(200).optional(),
+    officialUrl: httpsUrl.nullable().optional(),
     accommodationType: z.enum([
       "hotel",
       "hostel",
@@ -367,6 +484,25 @@ export const travelHotelSchema = z
         message: "Price sources must also be cited by the hotel record",
       });
     if (
+      record.priceRange &&
+      record.priceRange.maximum < record.priceRange.minimum
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["priceRange", "maximum"],
+        message: "Price range maximum must not be below minimum",
+      });
+    if (
+      record.priceRange &&
+      record.priceRange.status !== "unavailable" &&
+      !record.currency
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["currency"],
+        message: "Available price ranges require a currency",
+      });
+    if (
       record.availability &&
       record.availability !== "unknown" &&
       (record.verificationStatus !== "VERIFIED" || !record.sourceRefs.length)
@@ -388,6 +524,9 @@ export const travelExperienceSchema = z
   .object({
     ...recordBase,
     title: z.string().trim().min(2).max(200),
+    name: z.string().trim().min(2).max(200).optional(),
+    category: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().max(2_000).optional(),
     activityType: z.string().trim().min(2).max(120),
     locationRef: slug.nullable().optional(),
     durationMinutes: z
@@ -397,6 +536,21 @@ export const travelExperienceSchema = z
       .max(100_000)
       .nullable()
       .optional(),
+    price: z
+      .object({
+        amount: z.number().finite().nonnegative(),
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        status: z.enum(["estimated", "quoted", "unavailable"]),
+      })
+      .strict()
+      .nullable()
+      .optional(),
+    operatingDays: z.array(z.string().trim().min(2).max(20)).optional(),
+    difficulty: z
+      .enum(["easy", "moderate", "challenging", "unknown"])
+      .optional(),
+    ageSuitability: z.string().trim().max(200).optional(),
+    bookingUrl: httpsUrl.nullable().optional(),
     seasonality: z.array(z.string().trim().min(2).max(100)).optional(),
     operator: z.string().trim().min(2).max(200).nullable().optional(),
   })
@@ -407,6 +561,9 @@ export const travelEventSchema = z
   .object({
     ...recordBase,
     title: z.string().trim().min(2).max(200),
+    name: z.string().trim().min(2).max(200).optional(),
+    eventType: z.string().trim().min(2).max(120).optional(),
+    description: z.string().trim().max(2_000).optional(),
     startsAt: z.string().datetime({ offset: true }).nullable(),
     endsAt: z.string().datetime({ offset: true }).nullable(),
     timeZone: z.string().trim().min(1).max(80),
@@ -418,6 +575,11 @@ export const travelEventSchema = z
       "cancelled",
       "past",
     ]),
+    recurrence: z.string().trim().max(300).nullable().optional(),
+    expectedSeason: z.string().trim().max(200).nullable().optional(),
+    venue: z.string().trim().min(2).max(200).nullable().optional(),
+    coordinates: coordinate.optional(),
+    officialUrl: httpsUrl.nullable().optional(),
   })
   .strict()
   .superRefine((event, context) => {
@@ -598,13 +760,128 @@ export const travelDestinationManifestSchema = z
     validationStatus: z.enum(["valid", "invalid", "not_checked"]),
     issues: z.array(z.string().trim().min(2).max(1_000)),
     lastSuccessfulImportAt: z.string().datetime({ offset: true }).nullable(),
+    readiness: z
+      .object({
+        identity: z.enum(["pass", "partial", "fail"]),
+        coordinates: z.enum(["pass", "partial", "fail"]),
+        attractions: z.enum(["pass", "partial", "fail"]),
+        accommodation: z.enum(["pass", "partial", "fail"]),
+        restaurants: z.enum(["pass", "partial", "fail"]),
+        experiences: z.enum(["pass", "partial", "fail"]),
+        events: z.enum(["pass", "partial", "fail"]),
+        sources: z.enum(["pass", "partial", "fail"]),
+        images: z.enum(["pass", "partial", "fail"]),
+        rag: z.enum(["pass", "partial", "fail"]),
+        planner: z.enum(["planner_ready", "not_ready"]),
+      })
+      .strict(),
   })
   .strict();
+
+export const travelImageSchema = z
+  .object({
+    ...recordBase,
+    entityType: z.enum([
+      "destination",
+      "place",
+      "hotel",
+      "restaurant",
+      "experience",
+      "event",
+    ]),
+    entityId: slug,
+    url: httpsUrl,
+    alt: z.string().trim().min(2).max(300),
+    width: z.number().int().positive().max(20_000).optional(),
+    height: z.number().int().positive().max(20_000).optional(),
+    attribution: z.string().trim().min(2).max(500),
+    license: z.string().trim().min(2).max(500),
+  })
+  .strict()
+  .superRefine(checkStatus);
+
+export const travelVerificationStatusSchema = sourceStatus;
+
+const DAY_ALIASES: Record<string, string> = {
+  mon: "monday",
+  monday: "monday",
+  tue: "tuesday",
+  tues: "tuesday",
+  tuesday: "tuesday",
+  wed: "wednesday",
+  wednesday: "wednesday",
+  thu: "thursday",
+  thur: "thursday",
+  thurs: "thursday",
+  thursday: "thursday",
+  fri: "friday",
+  friday: "friday",
+  sat: "saturday",
+  saturday: "saturday",
+  sun: "sunday",
+  sunday: "sunday",
+};
+
+function normalizeDay(day: string): string {
+  const key = day.trim().toLocaleLowerCase("en");
+  return DAY_ALIASES[key] ?? key;
+}
+
+function parseTimeRangeMinutes(value: string): [number, number] | null {
+  const match = value
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const openHour = Number(match[1]);
+  const openMin = Number(match[2]);
+  const closeHour = Number(match[3]);
+  const closeMin = Number(match[4]);
+  if (
+    openHour > 23 ||
+    openMin > 59 ||
+    closeHour > 24 ||
+    closeMin > 59 ||
+    (closeHour === 24 && closeMin > 0)
+  ) {
+    return [-1, -1];
+  }
+  return [openHour * 60 + openMin, closeHour * 60 + closeMin];
+}
+
+function validateOpeningHoursConsistency(
+  openingHours: Record<string, string> | undefined,
+  closedDays: string[] | undefined,
+  context: z.RefinementCtx,
+) {
+  const closedSet = new Set((closedDays ?? []).map(normalizeDay));
+  if (!openingHours) return;
+  for (const [dayKey, hours] of Object.entries(openingHours)) {
+    const normalizedDay = normalizeDay(dayKey);
+    const trimmed = hours.trim().toLocaleLowerCase("en");
+    if (closedSet.has(normalizedDay) && trimmed !== "closed") {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["openingHours", dayKey],
+        message: `Contradictory openingHours and closedDays for ${dayKey}`,
+      });
+    }
+    if (trimmed !== "closed") {
+      const range = parseTimeRangeMinutes(hours);
+      if (range && (range[0] < 0 || range[0] === range[1])) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["openingHours", dayKey],
+          message: `Invalid openingHours time range for ${dayKey}`,
+        });
+      }
+    }
+  }
+}
 
 function checkStatus(
   value: {
     verificationStatus: string;
-    provenance: { status: string };
+    provenance: { status: string; lastVerifiedAt?: string | null };
     lastVerifiedAt: string | null;
   },
   context: z.RefinementCtx,
@@ -621,13 +898,55 @@ function checkStatus(
       path: ["lastVerifiedAt"],
       message: "Verified record requires lastVerifiedAt",
     });
+  if (
+    value.lastVerifiedAt &&
+    value.provenance.lastVerifiedAt &&
+    value.lastVerifiedAt !== value.provenance.lastVerifiedAt
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["provenance", "lastVerifiedAt"],
+      message: "Record lastVerifiedAt must match provenance lastVerifiedAt",
+    });
+  }
 }
 
+export type TravelVerificationStatus = z.infer<
+  typeof travelVerificationStatusSchema
+>;
+export type TravelProvenance = z.infer<typeof travelProvenanceSchema>;
 export type TravelDestination = z.infer<typeof travelDestinationSchema>;
+export type TravelPlace = z.infer<typeof travelPlaceSchema>;
+export type TravelRestaurant = z.infer<typeof travelRestaurantSchema>;
+export type TravelHotel = z.infer<typeof travelHotelSchema>;
+export type TravelExperience = z.infer<typeof travelExperienceSchema>;
+export type TravelEvent = z.infer<typeof travelEventSchema>;
+export type TravelGuide = z.infer<typeof travelGuideSchema>;
+export type TravelRoute = z.infer<typeof travelRouteSchema>;
+export type TravelImage = z.infer<typeof travelImageSchema>;
+export type TravelSourceRegistry = z.infer<typeof travelSourceRegistrySchema>;
 export type TravelTaxonomy = z.infer<typeof travelTaxonomySchema>;
 export type TravelDestinationManifest = z.infer<
   typeof travelDestinationManifestSchema
 >;
+export type DestinationReadiness = TravelDestinationManifest["readiness"];
+export type DestinationDatasetDTO = {
+  catalog: {
+    destination: TravelDestination;
+    places: TravelPlace[];
+    restaurants: TravelRestaurant[];
+    hotels: TravelHotel[];
+    experiences: TravelExperience[];
+    events: TravelEvent[];
+    routes: TravelRoute[];
+    images?: TravelImage[];
+    travelGuide: TravelGuide;
+  };
+  taxonomy: TravelTaxonomy;
+  sources: TravelSourceRegistry;
+  manifest: TravelDestinationManifest;
+  source: "database" | "checked_in";
+};
 
 /** Compatibility projection for the existing flat taxonomy API and persisted Jaipur dataset. */
 export function flattenTravelTaxonomy(input: unknown) {

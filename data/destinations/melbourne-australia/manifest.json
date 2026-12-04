@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "destinationId": "melbourne-australia",
-  "generatedAt": "2026-11-02T05:28:33.254Z",
+  "generatedAt": "2026-12-04T04:12:05.390Z",
   "datasets": {
     "destination": {
       "filePath": "data/destinations/melbourne-australia/destination.json",
@@ -74,5 +74,18 @@
   "coverageStatus": "not_started",
   "validationStatus": "valid",
   "issues": [],
-  "lastSuccessfulImportAt": null
+  "lastSuccessfulImportAt": null,
+  "readiness": {
+    "identity": "pass",
+    "coordinates": "pass",
+    "attractions": "fail",
+    "accommodation": "fail",
+    "restaurants": "fail",
+    "experiences": "fail",
+    "events": "fail",
+    "sources": "fail",
+    "images": "fail",
+    "rag": "fail",
+    "planner": "not_ready"
+  }
 }
