@@ -303,6 +303,7 @@ export const travelPlaceSchema = z
     ...recordBase,
     name: z.string().trim().min(2).max(200),
     slug: slug.optional(),
+    aliases: z.array(z.string().trim().min(1).max(160)).max(30).optional(),
     placeType: z.enum([
       "attraction",
       "landmark",
@@ -312,17 +313,17 @@ export const travelPlaceSchema = z
       "neighborhood",
       "other",
     ]),
-    coordinates: coordinate.optional(),
-    address: z.string().trim().min(2).max(500).optional(),
+    coordinates: coordinate.nullable().optional(),
+    address: z.string().trim().min(2).max(500).nullable().optional(),
     description: z.string().trim().max(2_000).optional(),
     locality: z.string().trim().min(1).max(200).optional(),
     openingHours: z
       .record(z.string(), z.string().trim().min(1).max(200))
       .optional(),
-    closedDays: z.array(z.string().trim().min(2).max(20)).optional(),
+    closedDays: z.array(z.string().trim().min(2).max(100)).optional(),
     ticketPrice: z
       .object({
-        amount: z.number().finite().nonnegative(),
+        amount: z.number().finite().nonnegative().nullable(),
         currency: z.string().regex(/^[A-Z]{3}$/),
         status: z.enum(["estimated", "quoted", "unavailable"]),
       })
@@ -338,7 +339,7 @@ export const travelPlaceSchema = z
       .optional(),
     bestVisitTime: z.string().trim().max(200).nullable().optional(),
     accessibility: z.array(z.string().trim().min(2).max(200)).optional(),
-    familyFriendly: z.boolean().optional(),
+    familyFriendly: z.boolean().nullable().optional(),
     photographyAllowed: z.boolean().nullable().optional(),
     indoorOutdoor: z.enum(["indoor", "outdoor", "mixed", "unknown"]).optional(),
     seasonalAvailability: z.array(z.string().trim().min(2).max(100)).optional(),
@@ -374,7 +375,7 @@ export const travelRestaurantSchema = z
       .regex(/^[A-Z]{3}$/)
       .nullable()
       .optional(),
-    coordinates: coordinate.optional(),
+    coordinates: coordinate.nullable().optional(),
     address: z.string().trim().min(2).max(500).optional(),
     locality: z.string().trim().min(1).max(200).optional(),
     openingHours: z
@@ -432,6 +433,8 @@ export const travelHotelSchema = z
       .strict()
       .nullable()
       .optional(),
+    priceSource: z.string().trim().min(2).max(160).nullable().optional(),
+    priceFetchedAt: z.string().datetime({ offset: true }).nullable().optional(),
     currency: z
       .string()
       .regex(/^[A-Z]{3}$/)
@@ -440,9 +443,9 @@ export const travelHotelSchema = z
     rating: z.number().finite().min(0).max(5).nullable().optional(),
     amenities: z.array(z.string().trim().min(2).max(100)).optional(),
     roomTypes: z.array(z.string().trim().min(2).max(100)).optional(),
-    familyFriendly: z.boolean().optional(),
-    coupleFriendly: z.boolean().optional(),
-    backpackerFriendly: z.boolean().optional(),
+    familyFriendly: z.boolean().nullable().optional(),
+    coupleFriendly: z.boolean().nullable().optional(),
+    backpackerFriendly: z.boolean().nullable().optional(),
     locality: z.string().trim().min(1).max(200).optional(),
     officialUrl: httpsUrl.nullable().optional(),
     accommodationType: z.enum([
@@ -453,7 +456,7 @@ export const travelHotelSchema = z
       "resort",
       "other",
     ]),
-    coordinates: coordinate.optional(),
+    coordinates: coordinate.nullable().optional(),
     address: z.string().trim().min(2).max(500).optional(),
     price: z
       .object({
@@ -472,6 +475,28 @@ export const travelHotelSchema = z
   .strict()
   .superRefine((record, context) => {
     checkStatus(record, context);
+    if (
+      record.priceRange &&
+      record.priceRange.status !== "unavailable" &&
+      record.priceSource &&
+      !record.sourceRefs.includes(record.priceSource)
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["priceSource"],
+        message: "Hotel price source must also be cited by the record",
+      });
+    if (
+      record.priceRange &&
+      record.priceRange.status !== "unavailable" &&
+      (!record.priceSource || !record.priceFetchedAt)
+    )
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["priceFetchedAt"],
+        message:
+          "Current or estimated provider price data requires source and fetchedAt",
+      });
     if (
       record.price &&
       record.price.sourceRefs.some(
@@ -736,6 +761,46 @@ export const travelRouteSchema = z
           "Straight-line estimates cannot claim a transport mode or travel duration",
       });
   });
+
+export const travelSeasonalSchema = z
+  .object({
+    destinationId: slug,
+    sourceRefs,
+    verificationStatus: sourceStatus,
+    provenance: travelProvenanceSchema,
+    lastVerifiedAt: z.string().date().nullable(),
+    seasons: z
+      .array(
+        z
+          .object({
+            id: slug,
+            months: z.array(z.string().trim().min(3).max(20)).min(1),
+            sourceRefs: z.array(slug).min(1),
+            weatherContext: z.string().trim().min(2).max(1_000),
+            activitySuitability: z.enum([
+              "good",
+              "mixed",
+              "poor",
+              "unassessed",
+            ]),
+            weatherSensitiveActivities: z.array(
+              z.string().trim().min(2).max(120),
+            ),
+            indoorAlternatives: z.array(z.string().trim().min(2).max(120)),
+            verificationStatus: sourceStatus,
+          })
+          .strict(),
+      )
+      .min(1),
+    peakTourism: z
+      .object({ status: z.literal("unavailable"), sourceRefs: z.array(slug) })
+      .strict(),
+    shoulderSeason: z
+      .object({ status: z.literal("unavailable"), sourceRefs: z.array(slug) })
+      .strict(),
+  })
+  .strict()
+  .superRefine((record, context) => checkStatus(record, context));
 
 export const travelDestinationManifestSchema = z
   .object({

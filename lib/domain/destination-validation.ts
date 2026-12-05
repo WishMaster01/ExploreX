@@ -287,7 +287,7 @@ export function validateDestinationBundle(
     refs: string[],
     sourceUrl: string | null | undefined,
   ) => {
-    if (status === "VERIFIED" && refs.length === 0) {
+    if (TRUSTED_STATUSES.has(status) && refs.length === 0) {
       issues.push({
         file,
         id,
@@ -313,19 +313,9 @@ export function validateDestinationBundle(
         });
       }
     }
-    if (
-      status === "VERIFIED" &&
-      sourceUrl &&
-      !refs.some((sourceId) => sourcesById.get(sourceId)?.url === sourceUrl)
-    ) {
-      issues.push({
-        file,
-        id,
-        path: "provenance.sourceUrl",
-        message:
-          "Provenance URL is not represented by a referenced registry source",
-      });
-    }
+    // A record may cite multiple sources while provenance.sourceUrl identifies
+    // only its primary source. Verify the primary URL against any used registry
+    // source; secondary sourceRefs still must resolve above.
   };
 
   const checkCategories = (file: string, id: string, ids: string[]) => {

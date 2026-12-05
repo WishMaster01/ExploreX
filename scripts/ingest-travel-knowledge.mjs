@@ -47,7 +47,9 @@ function sourceMayBeIndexed(source) {
   const policy = source.storagePolicy.toLowerCase();
   const statusAllowsStorage = source.licenseStatus === "attribution_required";
   const narrowlyPermittedFactPolicy =
-    /^(factual names only|name and stable identifier only)/.test(policy);
+    /^(factual names only|name and stable identifier only|factual coordinates and independently phrased metadata only|factual names and independently phrased factual summaries only|store date rows with calendar year and source|store factual route and location references only)/.test(
+      policy,
+    );
   return (
     source.currentUse === "used" &&
     statusAllowsStorage &&

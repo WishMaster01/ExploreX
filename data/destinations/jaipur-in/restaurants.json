@@ -1,1 +1,83 @@
-[]
+[
+  {
+    "id": "rtdc-padao-jaipur",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["food-street-food", "food"],
+    "sourceRefs": ["rtdc-padao-restaurant"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Rajasthan Tourism Development Corporation",
+      "providerRecordId": "Durg Cafeteria (Padao Restaurant)",
+      "sourceUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Pdf/Hotel%20Contact%20List.pdf",
+      "license": "Official RTDC listing; factual business name and locality only.",
+      "attribution": "Rajasthan Tourism Development Corporation (RTDC)",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "The source confirms business name and Nahargarh locality. Cuisine, menu, hours, prices and coordinates were not established by this source."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Durg Cafeteria (Padao Restaurant)",
+    "cuisineTags": ["indian", "continental", "chinese"],
+    "mealTypes": ["lunch", "snacks", "dinner"],
+    "dietaryOptions": [],
+    "priceRange": {
+      "minimum": 100,
+      "maximum": 200,
+      "status": "quoted"
+    },
+    "currency": "INR",
+    "address": "Nahargarh Fort, Krishna Nagar, Brahampuri, Jaipur, Rajasthan 302002",
+    "locality": "Nahargarh, Jaipur",
+    "openingHours": {
+      "monday": "11:30-22:30",
+      "tuesday": "11:30-22:30",
+      "wednesday": "11:30-22:30",
+      "thursday": "11:30-22:30",
+      "friday": "11:30-22:30",
+      "saturday": "11:30-22:30",
+      "sunday": "11:30-22:30"
+    },
+    "signatureItems": [],
+    "coordinates": {
+      "latitude": 26.937255,
+      "longitude": 75.81549
+    },
+    "officialUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Pdf/Hotel%20Contact%20List.pdf"
+  },
+  {
+    "id": "hotel-swagatam-restaurant-jaipur",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["food-street-food", "food"],
+    "sourceRefs": ["rtdc-hotel-swagatam"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Rajasthan Tourism Development Corporation",
+      "providerRecordId": "Hotel Swagatam restaurant listing",
+      "sourceUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurSwagatam",
+      "license": "Official government undertaking listing; factual menu categories and locality stored with attribution.",
+      "attribution": "Rajasthan Tourism Development Corporation (RTDC)",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "RTDC describes the hotel restaurant as serving Indian, Continental and Rajasthani cuisines. Menu items, meal periods, hours, prices and coordinates are not specified."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Hotel Swagatam Restaurant",
+    "cuisineTags": ["indian", "continental", "rajasthani"],
+    "mealTypes": [],
+    "dietaryOptions": [],
+    "priceRange": null,
+    "currency": null,
+    "coordinates": null,
+    "address": "Opposite Railway Station, Jaipur, Rajasthan, India",
+    "locality": "Gopalbari, Jaipur",
+    "openingHours": {},
+    "signatureItems": [],
+    "officialUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurSwagatam"
+  }
+]

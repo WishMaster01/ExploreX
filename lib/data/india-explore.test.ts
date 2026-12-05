@@ -19,12 +19,15 @@ describe("India taxonomy discovery", () => {
     const heritage = findExploreCategory("heritage");
     const beaches = findExploreCategory("beaches");
     expect(heritage).not.toBeNull();
-    expect(getJaipurCategoryPlaces(heritage!).map(({ name }) => name)).toEqual([
-      "Amber Palace",
-      "City Palace",
-      "Jantar Mantar",
-      "Hawa Mahal",
-    ]);
+    expect(getJaipurCategoryPlaces(heritage!).map(({ name }) => name)).toEqual(
+      expect.arrayContaining([
+        "Amber Palace",
+        "City Palace Museum",
+        "Jantar Mantar, Jaipur",
+        "Hawa Mahal",
+        "Nahargarh Fort",
+      ]),
+    );
     expect(getJaipurCategoryPlaces(beaches!)).toEqual([]);
   });
 });

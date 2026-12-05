@@ -11,8 +11,8 @@
     "Pink City"
   ],
   "coordinates": {
-    "latitude": 26.9124,
-    "longitude": 75.7873
+    "latitude": 26.916667,
+    "longitude": 75.816667
   },
   "popularity": 93,
   "categoryIds": [
@@ -28,24 +28,28 @@
   ],
   "sourceRefs": [
     "jaipur-municipal-city-profile",
+    "jaipur-municipal-city-profile-current",
     "rajasthan-tourism-jaipur",
-    "rajasthan-tourism-copyright-policy"
+    "rajasthan-tourism-copyright-policy",
+    "jaipur-district-disaster-plan-2025"
   ],
   "status": "VERIFIED",
-  "lastVerifiedAt": "2026-10-28",
+  "lastVerifiedAt": "2026-12-05",
   "provenance": {
     "status": "VERIFIED",
-    "provider": "Jaipur Municipal Corporation Heritage Cell",
+    "provider": "Jaipur Municipal Corporation",
     "providerRecordId": null,
-    "sourceUrl": "https://pinkcity.jaipurmcheritage.org/Cityexplorepage/CityProfile.aspx",
+    "sourceUrl": "https://jaipurmc.org/Presentation/AboutMcjaipur/CityProfile.aspx",
     "license": "Factual city coordinate only; reuse terms should be reconfirmed before expanding stored content.",
-    "attribution": "Jaipur Municipal Corporation Heritage Cell, City Profile",
-    "fetchedAt": null,
-    "lastVerifiedAt": "2026-10-28",
+    "attribution": "Jaipur Municipal Corporation, City Profile",
+    "fetchedAt": "2026-12-05T00:00:00+05:30",
+    "lastVerifiedAt": "2026-12-05",
     "verificationNotes": [
       "Coordinates identify the city center, not a point of interest."
     ]
   },
   "countryCode": "IN",
-  "timeZone": "Asia/Kolkata"
+  "timeZone": "Asia/Kolkata",
+  "shortDescription": "Jaipur is the capital of Rajasthan and is commonly known as the Pink City.",
+  "longDescription": "Jaipur is Rajasthan's capital. Government destination materials describe its historic planned-city origins and the surrounding Aravalli landscape. Attraction details are maintained separately in the destination place records."
 }

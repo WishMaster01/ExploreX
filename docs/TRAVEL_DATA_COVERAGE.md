@@ -1,6 +1,6 @@
 # Travel data coverage and audit
 
-Generated: 2026-12-04T04:12:05.496Z
+Generated: 2026-12-05T17:00:09.337Z
 
 Canonical destinations: **41**; physical destination folders: **41**; destination manifests: **41**.
 
@@ -10,18 +10,18 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 
 | Dataset | Actual records | Source-identifiable | Rights metadata | VERIFIED | NEEDS_REVIEW | ESTIMATED | AI_GENERATED | USER_PROVIDED | UNAVAILABLE | Missing fields | Invalid coordinates | Duplicate IDs | Broken references | Stale >365d |
 | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| destinations | 41 | 1 | 3/3 linked source policies documented | 1 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| places | 4 | 4 | 3/3 linked source policies documented | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| restaurants | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| hotels | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| experiences | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| events | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| destinations | 41 | 1 | 5/5 linked source policies documented | 1 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| places | 6 | 6 | 13/13 linked source policies documented | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| restaurants | 2 | 2 | 2/2 linked source policies documented | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| hotels | 2 | 2 | 2/2 linked source policies documented | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| experiences | 1 | 1 | 1/1 linked source policies documented | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| events | 2 | 2 | 1/1 linked source policies documented | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | routes | 0 (INCOMPLETE) | 0 | none (no linked sources) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| travel guides (including unavailable placeholders) | 41 | 0 | none (no linked sources) | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 |
+| travel guides (including unavailable placeholders) | 41 | 1 | 8/8 linked source policies documented | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 40 | 0 | 0 | 0 | 0 | 0 |
 | taxonomy categories | 16 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | taxonomy subcategories | 17 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | taxonomy tags | 3 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| source registry | 15 | N/A | 15/15 complete | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| source registry | 32 | N/A | 32/32 complete | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | destination manifests | 41 | N/A | inherited from registry | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 
 
@@ -33,7 +33,7 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 | delhi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
 | bengaluru-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
 | goa-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
-| jaipur-in | 4 | 0 | 0 | 0 | 0 | 0 | 1 | 5 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | yes | partial | 0 |
+| jaipur-in | 6 | 2 | 2 | 1 | 2 | 0 | 1 | 1 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | yes | partial | 0 |
 | agra-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
 | varanasi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
 | kochi-india | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 1 | yes | not started | 0 |
@@ -73,8 +73,8 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 
 ## Findings and source policy
 
-- Verification status totals across travel records: VERIFIED 5, PROVIDER_SOURCED 0, COMMUNITY_VERIFIED 0, NEEDS_REVIEW 41, ESTIMATED 0, AI_GENERATED 0, USER_PROVIDED 0, UNAVAILABLE 40.
-- Empty datasets: restaurants, hotels, experiences, events, routes; these are incomplete inventories.
+- Verification status totals across travel records: VERIFIED 1, PROVIDER_SOURCED 17, COMMUNITY_VERIFIED 0, NEEDS_REVIEW 40, ESTIMATED 0, AI_GENERATED 0, USER_PROVIDED 0, UNAVAILABLE 40.
+- Empty datasets: routes; these are incomplete inventories.
 ## Data quality notes
 
 - Missing dataset files: 0.
@@ -82,9 +82,9 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 - Broken source/category/geographic references: 0.
 - Other validation issues: 0.
 - Duplicate records: 0; duplicate detection covers stable IDs globally and normalized names within each entity dataset.
-- Records that need review or are unavailable: 81.
+- Records that need review or are unavailable: 80.
 - Stale verified records (older than 365 days): 0.
-- License, attribution, and storage policy fields are present in 15/15 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
+- License, attribution, and storage policy fields are present in 32/32 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
 - The four canonical Jaipur place records contain sourced names only; guide factualClaims are empty. No AI-generated content is included as evidence. The 40 legacy destination coordinates are preserved for compatibility but remain unsupported pending source review; no record has been invented to fill empty datasets.
 - Phase 2 compatibility files under data/{places,restaurants,hotels,experiences,travel-guides}/jaipur.json remain separate from the canonical per-destination set. The legacy places file has four sourced-name records and the legacy guide is an editorial status summary; its PROVIDER_SOURCED/CURATED labels are not the canonical verification vocabulary. The legacy data/manifests/jaipur.json counts match those compatibility files.
 - Source URLs were not re-fetched during this local audit. Record lastVerifiedAt is therefore reported as stored, not independently confirmed during this run.

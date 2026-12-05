@@ -1,1 +1,91 @@
-[]
+[
+  {
+    "id": "hotel-jaipur-rshcl",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["heritage-forts-palaces", "budget_backpacking"],
+    "sourceRefs": ["rtdc-hotel-jaipur"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Rajasthan Tourism Development Corporation",
+      "providerRecordId": "JaipurAshokRSHCL",
+      "sourceUrl": "https://rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurAshokRSHCL",
+      "license": "Official public listing; short factual fields and time-bounded tariffs with attribution.",
+      "attribution": "Rajasthan Tourism Development Corporation (RTDC)",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "RTDC tariff shown for 2026-10-01 through 2027-03-31; breakfast plan, GST extra. Coordinates and rating not published on the retrieved page and are unavailable."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Hotel Jaipur RSHCL",
+    "accommodationType": "hotel",
+    "address": "Jai Singh Circle, Bani Park, Jaipur, Rajasthan",
+    "locality": "Bani Park",
+    "coordinates": null,
+    "rating": null,
+    "amenities": [],
+    "roomTypes": [
+      "Economic",
+      "Standard Deluxe",
+      "Deluxe Suite",
+      "Heritage Suite"
+    ],
+    "familyFriendly": null,
+    "coupleFriendly": null,
+    "backpackerFriendly": null,
+    "priceRange": {
+      "minimum": 1500,
+      "maximum": 7200,
+      "status": "quoted"
+    },
+    "currency": "INR",
+    "priceSource": "rtdc-hotel-jaipur",
+    "priceFetchedAt": "2026-12-05T00:00:00+05:30",
+    "officialUrl": "https://rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurAshokRSHCL",
+    "availability": "unknown"
+  },
+  {
+    "id": "hotel-swagatam-rtdc",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["budget_backpacking"],
+    "sourceRefs": ["rtdc-hotel-jaipur", "rtdc-hotel-swagatam"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Rajasthan Tourism Development Corporation",
+      "providerRecordId": "JaipurSwagatam",
+      "sourceUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurSwagatam",
+      "license": "Official public listing; short factual fields and time-bounded tariffs with attribution.",
+      "attribution": "Rajasthan Tourism Development Corporation (RTDC)",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "RTDC lists the hotel opposite Jaipur Railway Station and publishes room tariffs valid through 2027-03-31. Coordinates and rating remain unavailable."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Hotel Swagatam",
+    "accommodationType": "hotel",
+    "address": "Opposite Railway Station, Station Road, Gopalbari, Jaipur 302006, Rajasthan, India",
+    "locality": "Gopalbari, Jaipur",
+    "coordinates": null,
+    "rating": null,
+    "amenities": [],
+    "roomTypes": ["A.C.", "A.C. Family", "Non A.C.", "Non A.C. Family"],
+    "familyFriendly": null,
+    "coupleFriendly": null,
+    "backpackerFriendly": null,
+    "priceRange": {
+      "minimum": 800,
+      "maximum": 2000,
+      "status": "quoted"
+    },
+    "currency": "INR",
+    "priceSource": "rtdc-hotel-swagatam",
+    "priceFetchedAt": "2026-12-05T00:00:00+05:30",
+    "officialUrl": "https://www.rtdc.tourism.rajasthan.gov.in/Client/HotelDetails.aspx?HotelID=JaipurSwagatam",
+    "availability": "unknown"
+  }
+]

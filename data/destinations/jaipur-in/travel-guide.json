@@ -1,36 +1,87 @@
 {
   "id": "jaipur-starter-guide",
   "destinationId": "jaipur-in",
-  "overview": "",
-  "bestTimeToVisit": [],
-  "transportAdvice": [],
+  "overview": "Jaipur, founded in 1727 and the capital of Rajasthan, is known for its planned walled old city, hilltop forts, royal palaces, and UNESCO World Heritage properties including Jantar Mantar and Amber Fort.",
+  "bestTimeToVisit": [
+    {
+      "text": "October to March is the primary visiting season when post-monsoon and winter weather provides mild, sunny days suitable for outdoor heritage sightseeing.",
+      "sourceRefs": [
+        "rajasthan-tourism-jaipur",
+        "jaipur-district-disaster-plan-2025"
+      ],
+      "freshnessDays": 180
+    }
+  ],
+  "transportAdvice": [
+    {
+      "text": "Jaipur Junction Railway Station sits adjacent to Gopalbari and Bani Park, providing rail access near central accommodation.",
+      "sourceRefs": ["rtdc-hotel-swagatam"],
+      "freshnessDays": 180
+    }
+  ],
   "localEtiquette": [],
   "safetyGuidance": [],
   "accessibilityNotes": [],
-  "budgetGuidance": [],
+  "budgetGuidance": [
+    {
+      "text": "RTDC state-run properties in Jaipur publish seasonal room tariffs in INR (for example INR 800-2000 at Hotel Swagatam and INR 1500-7200 at Hotel Jaipur RSHCL through 2027-03-31, GST extra).",
+      "sourceRefs": ["rtdc-hotel-jaipur", "rtdc-hotel-swagatam"],
+      "freshnessDays": 180
+    }
+  ],
   "categoryIds": [
     "heritage-forts-palaces",
     "culture-arts-festivals",
     "weekend-getaway"
   ],
-  "sourceRefs": [],
-  "verificationStatus": "NEEDS_REVIEW",
+  "sourceRefs": [
+    "rajasthan-tourism-jaipur",
+    "rajasthan-tourism-jaipur-attractions",
+    "unesco-jantar-mantar-jaipur",
+    "unesco-rajasthan-hill-forts",
+    "jaipur-district-disaster-plan-2025",
+    "rtdc-hotel-jaipur",
+    "rtdc-hotel-swagatam"
+  ],
+  "verificationStatus": "PROVIDER_SOURCED",
   "provenance": {
-    "status": "NEEDS_REVIEW",
-    "provider": null,
-    "providerRecordId": null,
-    "sourceUrl": null,
-    "license": null,
-    "attribution": null,
-    "fetchedAt": null,
-    "lastVerifiedAt": null,
+    "status": "PROVIDER_SOURCED",
+    "provider": "Department of Tourism, Government of Rajasthan; UNESCO World Heritage Centre; RTDC",
+    "providerRecordId": "jaipur-travel-guide",
+    "sourceUrl": "https://www.tourism.rajasthan.gov.in/jaipur.html",
+    "license": "Independently phrased factual travel summary with attribution.",
+    "attribution": "Department of Tourism, Government of Rajasthan; UNESCO World Heritage Centre; RTDC",
+    "fetchedAt": "2026-12-05T00:00:00+05:30",
+    "lastVerifiedAt": "2026-12-05",
     "verificationNotes": [
-      "No destination guide claims have been independently sourced for this record."
+      "Factual guide claims are backed by Rajasthan Tourism, UNESCO World Heritage Centre, Jaipur DDMP 2025, and RTDC tariff listings."
     ]
   },
-  "lastVerifiedAt": null,
-  "factualClaims": [],
+  "lastVerifiedAt": "2026-12-05",
+  "factualClaims": [
+    {
+      "text": "Jantar Mantar in Jaipur is an early 18th-century astronomical observatory inscribed as a UNESCO World Heritage property (ID 1338).",
+      "sourceRefs": ["unesco-jantar-mantar-jaipur"],
+      "freshnessDays": 180
+    },
+    {
+      "text": "Amber Fort (Amber Palace) at Amer is part of the Hill Forts of Rajasthan UNESCO World Heritage serial property.",
+      "sourceRefs": [
+        "unesco-rajasthan-hill-forts",
+        "rajasthan-tourism-amber-palace"
+      ],
+      "freshnessDays": 180
+    },
+    {
+      "text": "Major state tourism attractions in Jaipur include City Palace Museum, Hawa Mahal, Nahargarh Fort, and Albert Hall Museum.",
+      "sourceRefs": [
+        "rajasthan-tourism-jaipur",
+        "rajasthan-tourism-jaipur-attractions"
+      ],
+      "freshnessDays": 180
+    }
+  ],
   "editorialAdvice": [
-    "Starter catalog only. Attraction names are sourced from Rajasthan Tourism; restaurant recommendations, prices, opening hours, attraction coordinates and current availability have not yet been verified."
+    "Verify current-year festival dates against the official Rajasthan Tourism Fairs and Festivals calendar before booking."
   ]
 }

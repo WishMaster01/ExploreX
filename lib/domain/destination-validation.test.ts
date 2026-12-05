@@ -172,22 +172,36 @@ describe("universal destination contracts and validation", () => {
   });
 
   it("validates hotel pricing, currency, and availability rules", () => {
-    expect(travelHotelSchema.safeParse(makeHotel(1)).success).toBe(true);
     expect(
       travelHotelSchema.safeParse({
         ...makeHotel(1),
+        priceRange: null,
+        sourceRefs: [],
+      }).success,
+    ).toBe(true);
+    expect(
+      travelHotelSchema.safeParse({
+        ...makeHotel(1),
+        priceSource: "rajasthan-tourism-jaipur",
+        priceFetchedAt: "2026-11-01T10:00:00Z",
+        sourceRefs: ["rajasthan-tourism-jaipur"],
         currency: null,
       }).success,
     ).toBe(false);
     expect(
       travelHotelSchema.safeParse({
         ...makeHotel(1),
+        priceSource: "rajasthan-tourism-jaipur",
+        priceFetchedAt: "2026-11-01T10:00:00Z",
+        sourceRefs: ["rajasthan-tourism-jaipur"],
         priceRange: { minimum: 6000, maximum: 3000, status: "estimated" },
       }).success,
     ).toBe(false);
     expect(
       travelHotelSchema.safeParse({
         ...makeHotel(1),
+        priceSource: "rajasthan-tourism-jaipur",
+        priceFetchedAt: "2026-11-01T10:00:00Z",
         sourceRefs: [],
         bookingUrl: "https://example.com/book",
       }).success,
@@ -283,7 +297,21 @@ describe("universal destination contracts and validation", () => {
           provenance: { ...verifiedProvenance, lastVerifiedAt: "2020-01-01" },
         },
       ],
-      hotels: [makeHotel(1), { ...makeHotel(2), name: "fixture-stay 1" }],
+      hotels: [
+        {
+          ...makeHotel(1),
+          priceSource: "rajasthan-tourism-jaipur",
+          priceFetchedAt: "2026-11-01T10:00:00Z",
+          sourceRefs: ["rajasthan-tourism-jaipur"],
+        },
+        {
+          ...makeHotel(2),
+          name: "fixture-stay 1",
+          priceSource: "rajasthan-tourism-jaipur",
+          priceFetchedAt: "2026-11-01T10:00:00Z",
+          sourceRefs: ["rajasthan-tourism-jaipur"],
+        },
+      ],
       restaurants: [
         makeRestaurant(1),
         { ...makeRestaurant(2), name: "FIXTURE KITCHEN 1" },
@@ -316,6 +344,7 @@ describe("universal destination contracts and validation", () => {
     const aiHotels = [
       {
         ...makeHotel(1),
+        priceRange: null,
         verificationStatus: "AI_GENERATED" as const,
         provenance: aiProvenance,
         lastVerifiedAt: null,
@@ -348,7 +377,14 @@ describe("universal destination contracts and validation", () => {
       destinationId: "fixture-city",
       destination: validDestination,
       places: [makePlace(1), makePlace(2), makePlace(3)],
-      hotels: [makeHotel(1)],
+      hotels: [
+        {
+          ...makeHotel(1),
+          priceSource: "rajasthan-tourism-jaipur",
+          priceFetchedAt: "2026-11-01T10:00:00Z",
+          sourceRefs: ["rajasthan-tourism-jaipur"],
+        },
+      ],
       restaurants: [makeRestaurant(1)],
       experiences: [
         {

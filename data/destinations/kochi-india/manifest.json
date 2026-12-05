@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "destinationId": "kochi-india",
-  "generatedAt": "2026-12-04T04:12:05.390Z",
+  "generatedAt": "2026-12-05T17:00:08.714Z",
   "datasets": {
     "destination": {
       "filePath": "data/destinations/kochi-india/destination.json",

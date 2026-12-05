@@ -1,0 +1,56 @@
+{
+  "destinationId": "jaipur-in",
+  "sourceRefs": [
+    "jaipur-district-disaster-plan-2025",
+    "rtdc-fairs-festivals-2024-2030"
+  ],
+  "verificationStatus": "PROVIDER_SOURCED",
+  "provenance": {
+    "status": "PROVIDER_SOURCED",
+    "provider": "Government of Rajasthan",
+    "providerRecordId": "Jaipur District Disaster Management Plan 2025",
+    "sourceUrl": "https://dmrelief.rajasthan.gov.in/content/dam/dmr/files/documents/ddmp2025/Jaipur.pdf",
+    "license": "Short factual climate values and seasonal event windows with attribution.",
+    "attribution": "Government of Rajasthan",
+    "fetchedAt": "2026-12-05T00:00:00+05:30",
+    "lastVerifiedAt": "2026-12-05",
+    "verificationNotes": [
+      "Season labels summarize source climate context; no activity-specific suitability or forecasts inferred."
+    ]
+  },
+  "lastVerifiedAt": "2026-12-05",
+  "seasons": [
+    {
+      "id": "summer",
+      "months": ["March", "April", "May", "June"],
+      "sourceRefs": ["jaipur-district-disaster-plan-2025"],
+      "weatherContext": "District plan reports summer maximum temperatures up to 45°C; this is a cited planning figure, not a forecast.",
+      "activitySuitability": "unassessed",
+      "weatherSensitiveActivities": [],
+      "indoorAlternatives": [],
+      "verificationStatus": "PROVIDER_SOURCED"
+    },
+    {
+      "id": "monsoon",
+      "months": ["July", "August", "September"],
+      "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+      "weatherContext": "Teej festival is listed in July-August in the official year-specific festival calendar; rainfall suitability is unassessed.",
+      "activitySuitability": "unassessed",
+      "weatherSensitiveActivities": [],
+      "indoorAlternatives": [],
+      "verificationStatus": "PROVIDER_SOURCED"
+    },
+    {
+      "id": "winter",
+      "months": ["October", "November", "December", "January", "February"],
+      "sourceRefs": ["jaipur-district-disaster-plan-2025"],
+      "weatherContext": "District plan reports winter minimum temperatures as low as 5°C; this is source context, not a forecast.",
+      "activitySuitability": "unassessed",
+      "weatherSensitiveActivities": [],
+      "indoorAlternatives": [],
+      "verificationStatus": "PROVIDER_SOURCED"
+    }
+  ],
+  "peakTourism": { "status": "unavailable", "sourceRefs": [] },
+  "shoulderSeason": { "status": "unavailable", "sourceRefs": [] }
+}

@@ -1,1 +1,70 @@
-[]
+[
+  {
+    "id": "jaipur-gangaur-fair",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["culture-arts-festivals", "spiritual-pilgrimage"],
+    "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan",
+      "providerRecordId": "Gangaur Fair 2024-2030 schedule",
+      "sourceUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf",
+      "license": "Year-specific schedule facts with attribution; do not infer future dates.",
+      "attribution": "Department of Tourism, Government of Rajasthan",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Calendar contains specific dates through 2030; dates shift by year and this record intentionally stores recurrence/season only, not a fixed annual date."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "title": "Gangaur Fair",
+    "name": "Gangaur Fair",
+    "eventType": "religious_festival",
+    "description": "A Rajasthan festival observed in Jaipur; annual date varies. Check the current official calendar for dates and route details.",
+    "startsAt": null,
+    "endsAt": null,
+    "timeZone": "Asia/Kolkata",
+    "venueRef": null,
+    "organizer": "Department of Tourism, Government of Rajasthan",
+    "eventStatus": "dates_unconfirmed",
+    "recurrence": "Annual; official calendar: 2026 Mar 21-22; 2027 Apr 9-10; 2028 Mar 28-29; 2029 Apr 16-17; 2030 Apr 5-6",
+    "expectedSeason": "March-April (official calendar dates vary)",
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf"
+  },
+  {
+    "id": "jaipur-teej-festival",
+    "destinationId": "jaipur-in",
+    "categoryIds": ["culture-arts-festivals", "spiritual-pilgrimage"],
+    "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan",
+      "providerRecordId": "Teej Festival 2024-2030 schedule",
+      "sourceUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf",
+      "license": "Year-specific schedule facts with attribution; do not infer future dates.",
+      "attribution": "Department of Tourism, Government of Rajasthan",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Calendar publishes different dates by year through 2030. Exact current-year dates and procession route require rechecking."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "title": "Teej Festival",
+    "name": "Teej Festival",
+    "eventType": "cultural_festival",
+    "description": "A recurring Jaipur monsoon festival. Exact dates and procession details vary and must be checked against the current official notice.",
+    "startsAt": null,
+    "endsAt": null,
+    "timeZone": "Asia/Kolkata",
+    "venueRef": null,
+    "organizer": "Department of Tourism, Government of Rajasthan",
+    "eventStatus": "dates_unconfirmed",
+    "recurrence": "Annual; official calendar: 2026 Aug 14-15; 2027 Aug 4-5; 2028 Jul 24-25; 2029 Aug 12-13; 2030 Aug 1-2",
+    "expectedSeason": "July-August; official year-specific calendar required",
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf"
+  }
+]

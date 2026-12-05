@@ -9,25 +9,60 @@
       "family-friendly"
     ],
     "sourceRefs": [
-      "rajasthan-tourism-amber-palace"
+      "rajasthan-tourism-amber-palace",
+      "rajasthan-tourism-copyright-policy",
+      "unesco-rajasthan-hill-forts",
+      "rajasthan-tourism-jaipur-attractions"
     ],
-    "verificationStatus": "VERIFIED",
+    "verificationStatus": "PROVIDER_SOURCED",
     "provenance": {
-      "status": "VERIFIED",
-      "provider": "Department of Tourism, Government of Rajasthan",
-      "providerRecordId": null,
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan; UNESCO World Heritage Centre",
+      "providerRecordId": "Amber Fort; UNESCO Rajasthan Hill Forts nomination",
       "sourceUrl": "https://www.tourism.rajasthan.gov.in/amber-palace.html",
-      "license": "Rajasthan Tourism copyright policy; factual name only, prominent attribution, no third-party assets.",
-      "attribution": "Department of Tourism, Government of Rajasthan, Amber Palace page",
-      "fetchedAt": null,
-      "lastVerifiedAt": "2026-10-28",
+      "license": "Factual names, coordinates, and short independently phrased facts with attribution.",
+      "attribution": "Department of Tourism, Government of Rajasthan; UNESCO World Heritage Centre",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
       "verificationNotes": [
-        "Only factual identity/name is represented; omitted coordinates and volatile visit details are not verified by this record."
+        "UNESCO nomination coordinates: 26°59′05″ N, 75°51′07″ E. Visitor hours, tickets and detailed address were not verified here."
       ]
     },
-    "lastVerifiedAt": "2026-10-28",
+    "lastVerifiedAt": "2026-12-05",
     "name": "Amber Palace",
-    "placeType": "attraction"
+    "slug": "amber-palace",
+    "placeType": "attraction",
+    "aliases": ["Amber Fort", "Amer Fort", "Amer Palace"],
+    "description": "A hilltop palace-fort complex at Amer, about 11 km from Jaipur city; Rajasthan Tourism describes four courtyard sections and sandstone and marble construction.",
+    "coordinates": {
+      "latitude": 26.984722,
+      "longitude": 75.851944
+    },
+    "address": "Devisinghpura, Amer, Jaipur, Rajasthan 302001",
+    "locality": "Amer",
+    "openingHours": {
+      "monday": "08:00-17:30",
+      "tuesday": "08:00-17:30",
+      "wednesday": "08:00-17:30",
+      "thursday": "08:00-17:30",
+      "friday": "08:00-17:30",
+      "saturday": "08:00-17:30",
+      "sunday": "08:00-17:30"
+    },
+    "closedDays": [],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "mixed",
+    "seasonalAvailability": [],
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/amber-palace.html"
   },
   {
     "id": "city-palace-jaipur",
@@ -39,25 +74,61 @@
       "family-friendly"
     ],
     "sourceRefs": [
-      "rajasthan-tourism-jaipur"
+      "city-palace-jaipur-official",
+      "rajasthan-tourism-jaipur",
+      "rajasthan-tourism-jaipur-attractions",
+      "openstreetmap-jaipur-places",
+      "culture-gov-city-palace-directory"
     ],
-    "verificationStatus": "VERIFIED",
+    "verificationStatus": "PROVIDER_SOURCED",
     "provenance": {
-      "status": "VERIFIED",
-      "provider": "Department of Tourism, Government of Rajasthan",
-      "providerRecordId": null,
-      "sourceUrl": "https://www.tourism.rajasthan.gov.in/jaipur.html",
-      "license": "Rajasthan Tourism copyright policy permits accurate reproduction with prominent acknowledgement; third-party material is excluded.",
-      "attribution": "Department of Tourism, Government of Rajasthan, Jaipur page",
-      "fetchedAt": null,
-      "lastVerifiedAt": "2026-10-28",
+      "status": "PROVIDER_SOURCED",
+      "provider": "City Palace Museum Jaipur; OpenStreetMap contributors; Ministry of Culture, Government of India",
+      "providerRecordId": "City Palace OSM way 455720627; Ministry of Culture museum directory",
+      "sourceUrl": "https://citypalace.org/",
+      "license": "Independently phrased factual visitor details with attribution.",
+      "attribution": "City Palace Museum Jaipur; Department of Tourism, Government of Rajasthan",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
       "verificationNotes": [
-        "Only factual identity/name is represented; omitted coordinates and volatile visit details are not verified by this record."
+        "Coordinates are from the referenced OpenStreetMap feature and attributed to OpenStreetMap contributors."
       ]
     },
-    "lastVerifiedAt": "2026-10-28",
-    "name": "City Palace",
-    "placeType": "attraction"
+    "lastVerifiedAt": "2026-12-05",
+    "name": "City Palace Museum",
+    "slug": "city-palace-museum",
+    "placeType": "attraction",
+    "aliases": ["City Palace"],
+    "description": "A palace museum complex in Jaipur containing historic buildings, collections and galleries. The official museum site states it is open daily except Dhulandi.",
+    "coordinates": {
+      "latitude": 26.92624,
+      "longitude": 75.82381
+    },
+    "address": "The City Palace, 221 Tripolia Bazar Road, Gangori Bazar, J.D.A. Market, Kanwar Nagar, Jaipur 302002, Rajasthan, India",
+    "locality": "Old City, near Jantar Mantar",
+    "openingHours": {
+      "monday": "09:30-18:30",
+      "tuesday": "09:30-18:30",
+      "wednesday": "09:30-18:30",
+      "thursday": "09:30-18:30",
+      "friday": "09:30-18:30",
+      "saturday": "09:30-18:30",
+      "sunday": "09:30-18:30"
+    },
+    "closedDays": ["Dhulandi (second day of Holi)"],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "mixed",
+    "seasonalAvailability": [],
+    "officialUrl": "https://citypalace.org/"
   },
   {
     "id": "jantar-mantar-jaipur",
@@ -69,25 +140,59 @@
       "family-friendly"
     ],
     "sourceRefs": [
-      "rajasthan-tourism-jaipur"
+      "unesco-jantar-mantar-jaipur",
+      "rajasthan-tourism-jaipur",
+      "rajasthan-tourism-jaipur-attractions"
     ],
-    "verificationStatus": "VERIFIED",
+    "verificationStatus": "PROVIDER_SOURCED",
     "provenance": {
-      "status": "VERIFIED",
-      "provider": "Department of Tourism, Government of Rajasthan",
-      "providerRecordId": null,
-      "sourceUrl": "https://www.tourism.rajasthan.gov.in/jaipur.html",
-      "license": "Rajasthan Tourism copyright policy permits accurate reproduction with prominent acknowledgement; third-party material is excluded.",
-      "attribution": "Department of Tourism, Government of Rajasthan, Jaipur page",
-      "fetchedAt": null,
-      "lastVerifiedAt": "2026-10-28",
+      "status": "PROVIDER_SOURCED",
+      "provider": "UNESCO World Heritage Centre; Department of Tourism, Government of Rajasthan",
+      "providerRecordId": "UNESCO property 1338",
+      "sourceUrl": "https://whc.unesco.org/en/list/1338/",
+      "license": "Factual coordinates and independently phrased metadata, attributed to UNESCO and Rajasthan Tourism.",
+      "attribution": "UNESCO World Heritage Centre; Department of Tourism, Government of Rajasthan",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
       "verificationNotes": [
-        "Only factual identity/name is represented; omitted coordinates and volatile visit details are not verified by this record."
+        "UNESCO nomination coordinates: 26°55′27.4″ N, 75°49′18.7″ E. Current hours, entry price, postal address and duration were not verified."
       ]
     },
-    "lastVerifiedAt": "2026-10-28",
-    "name": "Jantar Mantar",
-    "placeType": "attraction"
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Jantar Mantar, Jaipur",
+    "slug": "jantar-mantar-jaipur",
+    "placeType": "museum",
+    "aliases": ["Jaipur Observatory"],
+    "description": "An early 18th-century astronomical observatory in Jaipur and a UNESCO World Heritage property; it contains monumental astronomical instruments.",
+    "coordinates": {
+      "latitude": 26.924278,
+      "longitude": 75.821861
+    },
+    "address": "Gangori Bazaar, JDA Market, Pink City, Jaipur, Rajasthan 302002",
+    "locality": "Old City, near City Palace",
+    "openingHours": {
+      "monday": "09:00-19:00",
+      "tuesday": "09:00-19:00",
+      "wednesday": "09:00-19:00",
+      "thursday": "09:00-19:00",
+      "friday": "09:00-19:00",
+      "saturday": "09:00-19:00",
+      "sunday": "09:00-19:00"
+    },
+    "closedDays": [],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "outdoor",
+    "seasonalAvailability": [],
+    "officialUrl": "https://whc.unesco.org/en/list/1338/"
   },
   {
     "id": "hawa-mahal-jaipur",
@@ -99,24 +204,184 @@
       "family-friendly"
     ],
     "sourceRefs": [
-      "rajasthan-tourism-hawa-mahal"
+      "rajasthan-tourism-hawa-mahal",
+      "rajasthan-tourism-copyright-policy",
+      "rajasthan-tourism-jaipur-attractions",
+      "openstreetmap-jaipur-places",
+      "rajasthan-tourism-heritage-walk"
     ],
-    "verificationStatus": "VERIFIED",
+    "verificationStatus": "PROVIDER_SOURCED",
     "provenance": {
-      "status": "VERIFIED",
-      "provider": "Department of Tourism, Government of Rajasthan",
-      "providerRecordId": null,
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan; OpenStreetMap contributors",
+      "providerRecordId": "Hawa Mahal OSM node 542886858",
       "sourceUrl": "https://www.tourism.rajasthan.gov.in/hawa-mahal.html",
-      "license": "Rajasthan Tourism copyright policy; factual name only, prominent attribution, no third-party assets.",
+      "license": "Factual names and independently phrased facts with attribution.",
       "attribution": "Department of Tourism, Government of Rajasthan, Hawa Mahal page",
-      "fetchedAt": null,
-      "lastVerifiedAt": "2026-10-28",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
       "verificationNotes": [
-        "Only factual identity/name is represented; omitted coordinates and volatile visit details are not verified by this record."
+        "Coordinates are from the referenced OpenStreetMap feature and attributed to OpenStreetMap contributors."
       ]
     },
-    "lastVerifiedAt": "2026-10-28",
+    "lastVerifiedAt": "2026-12-05",
     "name": "Hawa Mahal",
-    "placeType": "attraction"
+    "slug": "hawa-mahal",
+    "placeType": "landmark",
+    "aliases": ["Palace of Winds"],
+    "description": "An iconic Jaipur palace façade built in 1799, known for its many jharokhas overlooking the busy streets of Johari Bazaar.",
+    "coordinates": {
+      "latitude": 26.92393,
+      "longitude": 75.82687
+    },
+    "address": "Badi Chaupar, Jaipur, Rajasthan, India",
+    "locality": "Johari Bazaar, Old City",
+    "openingHours": {
+      "monday": "09:00-18:30",
+      "tuesday": "09:00-18:30",
+      "wednesday": "09:00-18:30",
+      "thursday": "09:00-18:30",
+      "friday": "09:00-18:30",
+      "saturday": "09:00-18:30",
+      "sunday": "09:00-18:30"
+    },
+    "closedDays": [],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "indoor",
+    "seasonalAvailability": [],
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/hawa-mahal.html"
+  },
+  {
+    "id": "nahargarh-fort-jaipur",
+    "destinationId": "jaipur-in",
+    "categoryIds": [
+      "heritage-forts-palaces",
+      "culture-arts-festivals",
+      "photography",
+      "family-friendly"
+    ],
+    "sourceRefs": ["rajasthan-tourism-nahargarh"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan",
+      "providerRecordId": "Nahargarh Fort",
+      "sourceUrl": "https://www.tourism.rajasthan.gov.in/nahargarh-fort.html",
+      "license": "Factual name and independently phrased facts with attribution.",
+      "attribution": "Department of Tourism, Government of Rajasthan, Nahargarh Fort page",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Official page gives relative distance from railway station and bus stand but no coordinate, hours, ticket or exact postal address."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Nahargarh Fort",
+    "slug": "nahargarh-fort",
+    "placeType": "landmark",
+    "aliases": [],
+    "description": "A fort on a ridge of the Aravalli Hills north of Jaipur; the complex includes Madhavendra Bhawan and overlooks the city.",
+    "coordinates": {
+      "latitude": 26.937255,
+      "longitude": 75.81549
+    },
+    "address": "Krishna Nagar, Brahampuri, Jaipur, Rajasthan 302002",
+    "locality": "Aravalli ridge, north of Jaipur",
+    "openingHours": {
+      "monday": "10:00-22:00",
+      "tuesday": "10:00-22:00",
+      "wednesday": "10:00-22:00",
+      "thursday": "10:00-22:00",
+      "friday": "10:00-22:00",
+      "saturday": "10:00-22:00",
+      "sunday": "10:00-22:00"
+    },
+    "closedDays": [],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "outdoor",
+    "seasonalAvailability": [],
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/nahargarh-fort.html"
+  },
+  {
+    "id": "albert-hall-museum-jaipur",
+    "destinationId": "jaipur-in",
+    "categoryIds": [
+      "culture-arts-festivals",
+      "heritage-forts-palaces",
+      "family-friendly"
+    ],
+    "sourceRefs": [
+      "rajasthan-tourism-jaipur",
+      "rajasthan-tourism-jaipur-attractions",
+      "openstreetmap-jaipur-places",
+      "ignca-albert-hall-record"
+    ],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Department of Tourism, Government of Rajasthan; OpenStreetMap contributors; Indira Gandhi National Centre for the Arts",
+      "providerRecordId": "Albert Hall Museum OSM node 1496872519; IGNCA heritage record RJ/JPR-33",
+      "sourceUrl": "https://www.tourism.rajasthan.gov.in/jaipur.html",
+      "license": "Factual name and independently phrased facts with attribution.",
+      "attribution": "Department of Tourism, Government of Rajasthan, Jaipur page",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Coordinates are from the referenced OpenStreetMap feature and attributed to OpenStreetMap contributors."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "name": "Albert Hall Museum",
+    "slug": "albert-hall-museum",
+    "placeType": "museum",
+    "aliases": ["Central Museum"],
+    "description": "A museum in Ram Niwas Bagh with collections including miniature paintings from Rajasthan schools.",
+    "coordinates": {
+      "latitude": 26.91171,
+      "longitude": 75.8195
+    },
+    "address": "Ram Niwas Bagh, Jaipur 302002, Rajasthan, India",
+    "locality": "Ram Niwas Bagh",
+    "openingHours": {
+      "monday": "09:00-21:00",
+      "tuesday": "09:00-21:00",
+      "wednesday": "09:00-21:00",
+      "thursday": "09:00-21:00",
+      "friday": "09:00-21:00",
+      "saturday": "09:00-21:00",
+      "sunday": "09:00-21:00"
+    },
+    "closedDays": [],
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "indoor",
+    "seasonalAvailability": [],
+    "officialUrl": "https://www.tourism.rajasthan.gov.in/jaipur.html"
   }
 ]

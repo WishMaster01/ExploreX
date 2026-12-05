@@ -79,7 +79,10 @@ describe("community discovery policy", () => {
     expect(rankDiscovery({ ...base, inaccurateReportCount: 2 })).toBeLessThan(
       rankDiscovery(base),
     );
-    expect(rankDiscovery(base, ["craft"])).toBe(rankDiscovery(base) + 2);
+    expect(rankDiscovery(base, ["craft"])).toBeCloseTo(
+      rankDiscovery(base) + 2,
+      8,
+    );
   });
 
   it("withholds all precise and labeled location data for sensitive discoveries", () => {

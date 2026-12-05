@@ -7,9 +7,7 @@
   "state": "Uttar Pradesh",
   "country": "India",
   "parentDestinationId": null,
-  "aliases": [
-    "Taj Mahal"
-  ],
+  "aliases": ["Taj Mahal"],
   "coordinates": {
     "latitude": 27.1767,
     "longitude": 78.0081

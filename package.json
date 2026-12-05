@@ -29,6 +29,8 @@
     "travel-data:validate": "node --experimental-strip-types scripts/travel-data.mjs validate",
     "travel-data:manifest": "node --experimental-strip-types scripts/travel-data.mjs manifest",
     "travel-data:report": "node --experimental-strip-types scripts/travel-data.mjs report",
+    "jaipur-data:report": "node --experimental-strip-types scripts/jaipur-data-report.mjs",
+    "jaipur-data:enrich": "node --experimental-strip-types scripts/enrich-jaipur-verified-data.mjs",
     "travel-data:import": "node --experimental-strip-types scripts/travel-data.mjs import",
     "rag:validate": "node --experimental-strip-types scripts/ingest-travel-knowledge.mjs",
     "rag:ingest": "node --experimental-strip-types scripts/ingest-travel-knowledge.mjs --apply",

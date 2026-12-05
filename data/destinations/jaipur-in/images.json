@@ -1,0 +1,56 @@
+[
+  {
+    "id": "hawa-mahal-image-wikimedia",
+    "destinationId": "jaipur-in",
+    "categoryIds": [],
+    "sourceRefs": ["wikimedia-hawa-mahal-image"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Wikimedia Commons",
+      "providerRecordId": "Hawa_Mahal_in_Jaipur,_India.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hawa_Mahal_in_Jaipur,_India.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Prajeshdutta, via Wikimedia Commons",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Image file page states CC BY-SA 4.0; retain author attribution and share-alike license."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "entityType": "place",
+    "entityId": "hawa-mahal-jaipur",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/Hawa_Mahal_in_Jaipur%2C_India.jpg",
+    "alt": "Exterior view of Hawa Mahal in Jaipur",
+    "attribution": "Prajeshdutta, Wikimedia Commons, CC BY-SA 4.0",
+    "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
+  },
+  {
+    "id": "city-palace-image-wikimedia",
+    "destinationId": "jaipur-in",
+    "categoryIds": [],
+    "sourceRefs": ["wikimedia-city-palace-image"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "Wikimedia Commons",
+      "providerRecordId": "City_Palace,_Jaipur_in_India.jpg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:City_Palace,_Jaipur_in_India.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Clément Bardot, via Wikimedia Commons",
+      "fetchedAt": "2026-12-05T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-05",
+      "verificationNotes": [
+        "Image file page states CC BY-SA 4.0; retain author attribution and share-alike license."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-05",
+    "entityType": "place",
+    "entityId": "city-palace-jaipur",
+    "url": "https://commons.wikimedia.org/wiki/Special:FilePath/City_Palace%2C_Jaipur_in_India.jpg",
+    "alt": "View of City Palace in Jaipur",
+    "attribution": "Clément Bardot, Wikimedia Commons, CC BY-SA 4.0",
+    "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
+  }
+]

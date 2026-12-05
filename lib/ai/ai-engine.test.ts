@@ -333,7 +333,13 @@ describe("travel data source safety", () => {
     const result = await fixture.searchPlaces("Amber Palace, Jaipur");
     expect(result.status).toBe("available");
     expect(result.data).toEqual([
-      { id: "amber-palace-jaipur", name: "Amber Palace" },
+      {
+        id: "amber-palace-jaipur",
+        name: "Amber Palace",
+        address: "Devisinghpura, Amer, Jaipur, Rajasthan 302001",
+        latitude: 26.984722,
+        longitude: 75.851944,
+      },
     ]);
     expect(result.source).toMatchObject({
       source: "PROVIDER_SOURCED",

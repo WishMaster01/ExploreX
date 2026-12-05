@@ -41,6 +41,7 @@ async function persistedJaipurRows() {
     ),
     events: await readDataset(`data/destinations/${destinationId}/events.json`),
     routes: await readDataset(`data/destinations/${destinationId}/routes.json`),
+    images: await readDataset(`data/destinations/${destinationId}/images.json`),
     travelGuide: await readDataset(
       `data/destinations/${destinationId}/travel-guide.json`,
     ),
@@ -101,7 +102,7 @@ describe("GET /api/catalog/[destination]", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.catalog.destination.id).toBe("jaipur-in");
-    expect(body.catalog.places).toHaveLength(4);
+    expect(body.catalog.places).toHaveLength(6);
     expect(body.legacy.catalog.places).toHaveLength(4);
   });
 
@@ -116,7 +117,7 @@ describe("GET /api/catalog/[destination]", () => {
     expect(response.status).toBe(200);
     const body = await response.json();
     expect(body.source).toBe("database");
-    expect(body.catalog.places).toHaveLength(4);
+    expect(body.catalog.places).toHaveLength(6);
     expect(body.catalog.places[0]).toHaveProperty("verificationStatus");
     expect(body.catalog.places[0]).not.toHaveProperty("displayName");
   });

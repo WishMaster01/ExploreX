@@ -9,6 +9,8 @@ import type { KnowledgeDocumentInput } from "./core.ts";
 import {
   travelDestinationCatalogSchema,
   travelPlaceSchema,
+  travelEventSchema,
+  travelGuideSchema,
   type TravelDestination,
 } from "../domain/travel-data-schemas.ts";
 import sourceRegistryJson from "../../data/catalogs/source-registry.json" with { type: "json" };
@@ -43,6 +45,40 @@ function loadPlacesForDestination(destinationId: string) {
     return travelPlaceSchema.array().parse(raw);
   } catch {
     return [];
+  }
+}
+
+function loadEventsForDestination(destinationId: string) {
+  const eventsPath = path.join(
+    process.cwd(),
+    "data",
+    "destinations",
+    destinationId,
+    "events.json",
+  );
+  if (!existsSync(eventsPath)) return [];
+  try {
+    return travelEventSchema
+      .array()
+      .parse(JSON.parse(readFileSync(eventsPath, "utf8")));
+  } catch {
+    return [];
+  }
+}
+
+function loadGuideForDestination(destinationId: string) {
+  const guidePath = path.join(
+    process.cwd(),
+    "data",
+    "destinations",
+    destinationId,
+    "travel-guide.json",
+  );
+  if (!existsSync(guidePath)) return null;
+  try {
+    return travelGuideSchema.parse(JSON.parse(readFileSync(guidePath, "utf8")));
+  } catch {
+    return null;
   }
 }
 
@@ -128,39 +164,146 @@ function buildDestinationDocuments(
     ) {
       continue;
     }
-    const source = place.sourceRefs
+    const linkedSources = place.sourceRefs
+      .map(findSource)
+      .filter(
+        (candidate): candidate is NonNullable<typeof candidate> =>
+          candidate?.currentUse === "used",
+      );
+    const addPlaceFact = (
+      suffix: string,
+      source: (typeof linkedSources)[number],
+      factType: string,
+      content: string,
+      coordinates?: { latitude: number; longitude: number },
+    ) => {
+      if (!source) return;
+      documents.push(
+        curateInput({
+          sourceId: source.id,
+          sourceDocumentId: `place:${place.id}:${suffix}`,
+          title: place.name,
+          content,
+          destinationId: place.destinationId,
+          categoryIds: place.categoryIds,
+          factTypes: [factType],
+          language: "en",
+          verificationStatus: place.verificationStatus,
+          sourceUrl: source.url,
+          attribution: source.attribution,
+          license: source.license,
+          storagePolicy: source.storagePolicy,
+          lastVerifiedAt: place.lastVerifiedAt ?? undefined,
+          ...(coordinates ?? {}),
+        }),
+      );
+    };
+    const nameSource = linkedSources.find((source) =>
+      /^(factual names only|name and stable identifier only|factual names and independently phrased)/i.test(
+        source.storagePolicy,
+      ),
+    );
+    if (nameSource) addPlaceFact("name", nameSource, "place_name", place.name);
+    const detailSource = linkedSources.find((source) =>
+      /independently phrased factual summaries/i.test(source.storagePolicy),
+    );
+    if (detailSource && place.description)
+      addPlaceFact("details", detailSource, "place_details", place.description);
+    const coordinateSource = linkedSources.find(
+      (source) =>
+        source.licenseStatus === "attribution_required" &&
+        /factual coordinates/i.test(source.storagePolicy),
+    );
+    if (coordinateSource && place.coordinates)
+      addPlaceFact(
+        "coordinates",
+        coordinateSource,
+        "place_coordinates",
+        `Verified site coordinate for ${place.name}: latitude ${place.coordinates.latitude}, longitude ${place.coordinates.longitude}.`,
+        place.coordinates,
+      );
+    const addressSource = linkedSources.find(
+      (source) =>
+        source.licenseStatus === "attribution_required" &&
+        /store factual route and location references only/i.test(
+          source.storagePolicy,
+        ),
+    );
+    if (addressSource && place.address)
+      addPlaceFact("address", addressSource, "place_address", place.address);
+  }
+
+  for (const event of loadEventsForDestination(destination.id)) {
+    if (
+      event.verificationStatus !== "VERIFIED" &&
+      event.verificationStatus !== "PROVIDER_SOURCED"
+    )
+      continue;
+    const source = event.sourceRefs
       .map(findSource)
       .find(
         (candidate) =>
           candidate?.currentUse === "used" &&
           candidate.licenseStatus === "attribution_required" &&
-          /name/i.test(candidate.storagePolicy),
+          /^store date rows with calendar year and source/i.test(
+            candidate.storagePolicy,
+          ),
       );
     if (!source) continue;
     documents.push(
       curateInput({
         sourceId: source.id,
-        sourceDocumentId: `place:${place.id}:name`,
-        title: place.name,
-        content: place.description ?? place.name,
-        destinationId: place.destinationId,
-        categoryIds: place.categoryIds,
-        factTypes: ["place_name"],
+        sourceDocumentId: `event:${event.id}:dates`,
+        title: event.title,
+        content: `${event.description ?? event.title} Recurrence: ${event.recurrence ?? "unavailable"}. Published date ranges: ${event.recurrence ?? "unavailable"}. Exact current-year dates require confirmation from the official calendar.`,
+        destinationId: event.destinationId,
+        categoryIds: event.categoryIds,
+        factTypes: ["event_recurrence", "event_seasonality"],
         language: "en",
-        verificationStatus: place.verificationStatus,
+        verificationStatus: event.verificationStatus,
         sourceUrl: source.url,
         attribution: source.attribution,
         license: source.license,
         storagePolicy: source.storagePolicy,
-        lastVerifiedAt: place.lastVerifiedAt ?? undefined,
-        ...(place.coordinates
-          ? {
-              latitude: place.coordinates.latitude,
-              longitude: place.coordinates.longitude,
-            }
-          : {}),
+        lastVerifiedAt: event.lastVerifiedAt ?? undefined,
       }),
     );
+  }
+
+  const guide = loadGuideForDestination(destination.id);
+  if (
+    guide &&
+    (guide.verificationStatus === "VERIFIED" ||
+      guide.verificationStatus === "PROVIDER_SOURCED")
+  ) {
+    for (const [index, claim] of guide.factualClaims.entries()) {
+      const source = claim.sourceRefs
+        .map(findSource)
+        .find(
+          (candidate) =>
+            candidate?.currentUse === "used" &&
+            candidate.licenseStatus === "attribution_required",
+        );
+      if (!source) continue;
+      documents.push(
+        curateInput({
+          sourceId: source.id,
+          sourceDocumentId: `guide:${guide.id}:claim:${index + 1}`,
+          title: `${destination.name} travel guide fact ${index + 1}`,
+          content: claim.text,
+          destinationId: guide.destinationId,
+          categoryIds: guide.categoryIds,
+          factTypes: ["travel_guide_claim"],
+          language: "en",
+          verificationStatus: guide.verificationStatus,
+          sourceUrl: source.url,
+          attribution: source.attribution,
+          license: source.license,
+          storagePolicy: source.storagePolicy,
+          lastVerifiedAt: guide.lastVerifiedAt ?? undefined,
+        }),
+      );
+    }
   }
 
   return documents;

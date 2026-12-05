@@ -10,6 +10,7 @@ import {
   travelExperienceSchema,
   travelGuideSchema,
   travelHotelSchema,
+  travelImageSchema,
   travelPlaceSchema,
   travelRestaurantSchema,
   travelRouteSchema,
@@ -94,6 +95,7 @@ function validateDataset(
     events: travelEventSchema.array().parse(values.events),
     routes: travelRouteSchema.array().parse(values.routes),
   };
+  const images = travelImageSchema.array().parse(values.images);
   for (const [name, parsed] of Object.entries(records)) {
     for (const record of parsed) {
       if ("destinationId" in record && record.destinationId !== destinationId)
@@ -112,6 +114,16 @@ function validateDataset(
       )
         throw new Error(`${name} record has an unknown route destination`);
     }
+  }
+  for (const image of images) {
+    if (image.destinationId !== destinationId)
+      throw new Error("Image destination mismatch");
+    validateSourceRefs(image.sourceRefs, "Image");
+    if (
+      image.entityType === "place" &&
+      !records.places.some(({ id }) => id === image.entityId)
+    )
+      throw new Error("Image refers to an unknown place");
   }
   const guide = travelGuideSchema.parse(values.travelGuide);
   if (guide.destinationId !== destinationId)
@@ -157,6 +169,7 @@ function validateDataset(
     ),
     ...guide.sourceRefs,
     ...guideClaims.flatMap((claim) => claim.sourceRefs),
+    ...images.flatMap((image) => image.sourceRefs),
   ]);
   if (
     JSON.stringify(manifest.sourceRefs) !==
@@ -164,7 +177,7 @@ function validateDataset(
   )
     throw new Error("Manifest source references do not match loaded datasets");
   return {
-    catalog: { destination, ...records, travelGuide: guide },
+    catalog: { destination, ...records, images, travelGuide: guide },
     taxonomy,
     sources,
     manifest,
@@ -187,6 +200,7 @@ export async function loadTravelDataset(destinationId: string) {
       ...Object.keys(datasetSchemas).map(
         (name) => `travel:${destinationId}:${name}`,
       ),
+      `travel:${destinationId}:images`,
       `travel:${destinationId}:travel-guide`,
       `travel:${destinationId}:manifest`,
       "travel:taxonomy",
@@ -203,6 +217,7 @@ export async function loadTravelDataset(destinationId: string) {
       sources: byKey.get("travel:sources"),
       manifest: byKey.get(`travel:${destinationId}:manifest`),
       travelGuide: byKey.get(`travel:${destinationId}:travel-guide`),
+      images: byKey.get(`travel:${destinationId}:images`),
     };
     for (const name of Object.keys(datasetSchemas))
       values[name] = byKey.get(`travel:${destinationId}:${name}`);
@@ -223,6 +238,7 @@ export async function loadTravelDataset(destinationId: string) {
       sources: sourceRegistryRaw,
       manifest: await readLocalJson(destinationId, "manifest.json"),
       travelGuide: await readLocalJson(destinationId, "travel-guide.json"),
+      images: await readLocalJson(destinationId, "images.json"),
     };
     for (const name of Object.keys(datasetSchemas))
       values[name] = await readLocalJson(destinationId, `${name}.json`);

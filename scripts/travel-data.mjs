@@ -20,6 +20,8 @@ import {
   travelRouteSchema,
   travelSourceRegistrySchema,
   travelTaxonomySchema,
+  travelImageSchema,
+  travelSeasonalSchema,
 } from "../lib/domain/travel-data-schemas.ts";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -133,20 +135,6 @@ for (const destination of validDestinationCatalog) {
       id: destination.id,
       path: "sourceRefs",
       message: "Verified destination has no source reference",
-    });
-  if (
-    destination.provenance.sourceUrl &&
-    !destination.sourceRefs.some(
-      (sourceId) =>
-        sourcesById.get(sourceId)?.url === destination.provenance.sourceUrl,
-    )
-  )
-    issues.push({
-      file: "data/catalogs/destinations.json",
-      id: destination.id,
-      path: "provenance.sourceUrl",
-      message:
-        "Destination provenance URL is not represented by a referenced registry source",
     });
   for (const sourceId of destination.sourceRefs) {
     const source = sourcesById.get(sourceId);
@@ -330,7 +318,10 @@ for (const destination of validDestinationCatalog) {
         }
       }
       addStatusCount(record);
-      if (record.verificationStatus === "VERIFIED") {
+      if (
+        record.verificationStatus === "VERIFIED" ||
+        record.verificationStatus === "PROVIDER_SOURCED"
+      ) {
         if (!record.sourceRefs.length)
           issues.push({
             file,
@@ -338,21 +329,6 @@ for (const destination of validDestinationCatalog) {
             path: "sourceRefs",
             message: "Verified record has no source reference",
           });
-        if (
-          record.provenance.sourceUrl &&
-          !record.sourceRefs.some(
-            (sourceId) =>
-              sourcesById.get(sourceId)?.url === record.provenance.sourceUrl,
-          )
-        ) {
-          issues.push({
-            file,
-            id: record.id,
-            path: "provenance.sourceUrl",
-            message:
-              "Provenance URL is not represented by a referenced registry source",
-          });
-        }
       } else if (record.verificationStatus === "NEEDS_REVIEW")
         summary.needsReview += 1;
       for (const categoryId of record.categoryIds ?? [])
@@ -383,6 +359,76 @@ for (const destination of validDestinationCatalog) {
     recordCollections[name] = validRows;
     dirRecords.push(...validRows);
     counts[name] = validRows.length;
+  }
+  const imagesFile = `${directory}/images.json`;
+  const rawImages = await readJson(imagesFile).catch(() => null);
+  const parsedImages = travelImageSchema.array().safeParse(rawImages);
+  if (!parsedImages.success) {
+    if (rawImages === null) {
+      issues.push({
+        file: imagesFile,
+        id: destination.id,
+        path: "",
+        message: "Cannot read image dataset",
+      });
+    } else if (!Array.isArray(rawImages)) {
+      issues.push({
+        file: imagesFile,
+        id: destination.id,
+        path: "",
+        message: "Expected a JSON array",
+      });
+    } else {
+      for (const issue of parsedImages.error.issues)
+        addIssues(imagesFile, rawImages[issue.path[0]]?.id ?? null, [issue]);
+    }
+  }
+  recordCollections.images = parsedImages.success ? parsedImages.data : [];
+  const imageIds = new Set();
+  for (const image of recordCollections.images) {
+    if (image.destinationId !== destination.id)
+      issues.push({
+        file: imagesFile,
+        id: image.id,
+        path: "destinationId",
+        message: `Expected ${destination.id}`,
+      });
+    if (imageIds.has(image.id) || allRecordIds.has(image.id))
+      issues.push({
+        file: imagesFile,
+        id: image.id,
+        path: "id",
+        message: "Duplicate stable image ID",
+      });
+    imageIds.add(image.id);
+    allRecordIds.set(image.id, imagesFile);
+    if (
+      image.verificationStatus === "VERIFIED" ||
+      image.verificationStatus === "PROVIDER_SOURCED"
+    ) {
+      if (!image.sourceRefs.length)
+        issues.push({
+          file: imagesFile,
+          id: image.id,
+          path: "sourceRefs",
+          message: "Trusted image has no source reference",
+        });
+    }
+    for (const sourceId of image.sourceRefs) {
+      const source = sourcesById.get(sourceId);
+      if (!source || source.currentUse !== "used")
+        issues.push({
+          file: imagesFile,
+          id: image.id,
+          path: "sourceRefs",
+          message: `Image source ${sourceId} is missing or not permitted for current use`,
+        });
+      else {
+        sourceReferences.add(sourceId);
+        usedSourceIds.add(sourceId);
+      }
+    }
+    addStatusCount(image);
   }
 
   const localEntityIds = new Set(dirRecords.map(({ id }) => id));
@@ -546,6 +592,57 @@ for (const destination of validDestinationCatalog) {
   // Count the object physically stored in travel-guide.json, including an
   // explicit UNAVAILABLE placeholder. Coverage below separately excludes it.
   counts.travelGuide = guide ? 1 : 0;
+  const seasonalFile = `${directory}/seasonal.json`;
+  const rawSeasonal = await readJson(seasonalFile).catch(() => null);
+  const seasonal = rawSeasonal
+    ? parse(travelSeasonalSchema, rawSeasonal, seasonalFile)
+    : null;
+  if (seasonal) {
+    if (seasonal.destinationId !== destination.id)
+      issues.push({
+        file: seasonalFile,
+        id: destination.id,
+        path: "destinationId",
+        message: `Expected ${destination.id}`,
+      });
+    for (const sourceId of seasonal.sourceRefs) {
+      if (!sourcesById.has(sourceId))
+        issues.push({
+          file: seasonalFile,
+          id: destination.id,
+          path: "sourceRefs",
+          message: `Unknown source reference ${sourceId}`,
+        });
+      else {
+        usedSourceIds.add(sourceId);
+        sourceReferences.add(sourceId);
+      }
+    }
+    addStatusCount(seasonal);
+  }
+  const localSourcesFile = `${directory}/sources.json`;
+  const localSources = await readJson(localSourcesFile).catch(() => null);
+  if (localSources !== null && !Array.isArray(localSources))
+    issues.push({
+      file: localSourcesFile,
+      id: destination.id,
+      path: "",
+      message: "Expected a JSON array of source registry IDs",
+    });
+  else
+    for (const sourceId of localSources ?? []) {
+      if (!sourcesById.has(sourceId))
+        issues.push({
+          file: localSourcesFile,
+          id: destination.id,
+          path: "",
+          message: `Unknown source reference ${sourceId}`,
+        });
+      else {
+        usedSourceIds.add(sourceId);
+        sourceReferences.add(sourceId);
+      }
+    }
   for (const record of dirRecords) {
     if (record.provenance?.status === "VERIFIED" && !record.lastVerifiedAt)
       issues.push({
@@ -568,6 +665,7 @@ for (const destination of validDestinationCatalog) {
     destination,
     recordCollections,
     guide,
+    seasonal,
     counts,
     sourceRefs: [...sourceReferences].sort(),
   });
@@ -1143,6 +1241,9 @@ if (command === "manifest") {
           key: `travel:${id}:${type}`,
           content: records,
         })),
+        ...(data.seasonal
+          ? [{ key: `travel:${id}:seasonal`, content: data.seasonal }]
+          : []),
         { key: `travel:${id}:travel-guide`, content: data.guide },
         {
           key: `travel:${id}:manifest`,

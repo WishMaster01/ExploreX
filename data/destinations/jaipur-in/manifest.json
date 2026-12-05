@@ -1,49 +1,49 @@
 {
   "schemaVersion": "1.0.0",
   "destinationId": "jaipur-in",
-  "generatedAt": "2026-12-04T04:12:05.390Z",
+  "generatedAt": "2026-12-05T17:00:08.714Z",
   "datasets": {
     "destination": {
       "filePath": "data/destinations/jaipur-in/destination.json",
       "recordCount": 1,
       "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": 37
+      "freshnessDays": 0
     },
     "places": {
       "filePath": "data/destinations/jaipur-in/places.json",
-      "recordCount": 4,
+      "recordCount": 6,
       "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": 37
+      "freshnessDays": 0
     },
     "restaurants": {
       "filePath": "data/destinations/jaipur-in/restaurants.json",
-      "recordCount": 0,
-      "sourceCoverage": "none",
+      "recordCount": 2,
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "hotels": {
       "filePath": "data/destinations/jaipur-in/hotels.json",
-      "recordCount": 0,
-      "sourceCoverage": "none",
+      "recordCount": 2,
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "experiences": {
       "filePath": "data/destinations/jaipur-in/experiences.json",
-      "recordCount": 0,
-      "sourceCoverage": "none",
+      "recordCount": 1,
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "events": {
       "filePath": "data/destinations/jaipur-in/events.json",
-      "recordCount": 0,
-      "sourceCoverage": "none",
+      "recordCount": 2,
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "routes": {
       "filePath": "data/destinations/jaipur-in/routes.json",
@@ -55,27 +55,44 @@
     "travelGuide": {
       "filePath": "data/destinations/jaipur-in/travel-guide.json",
       "recordCount": 1,
-      "sourceCoverage": "none",
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     }
   },
   "recordCounts": {
     "destination": 1,
-    "places": 4,
-    "restaurants": 0,
-    "hotels": 0,
-    "experiences": 0,
-    "events": 0,
+    "places": 6,
+    "restaurants": 2,
+    "hotels": 2,
+    "experiences": 1,
+    "events": 2,
     "routes": 0,
     "travelGuide": 1
   },
   "sourceRefs": [
+    "city-palace-jaipur-official",
+    "culture-gov-city-palace-directory",
+    "ignca-albert-hall-record",
+    "jaipur-district-disaster-plan-2025",
     "jaipur-municipal-city-profile",
+    "jaipur-municipal-city-profile-current",
+    "openstreetmap-jaipur-places",
     "rajasthan-tourism-amber-palace",
     "rajasthan-tourism-copyright-policy",
     "rajasthan-tourism-hawa-mahal",
-    "rajasthan-tourism-jaipur"
+    "rajasthan-tourism-heritage-walk",
+    "rajasthan-tourism-jaipur",
+    "rajasthan-tourism-jaipur-attractions",
+    "rajasthan-tourism-nahargarh",
+    "rtdc-fairs-festivals-2024-2030",
+    "rtdc-hotel-jaipur",
+    "rtdc-hotel-swagatam",
+    "rtdc-padao-restaurant",
+    "unesco-jantar-mantar-jaipur",
+    "unesco-rajasthan-hill-forts",
+    "wikimedia-city-palace-image",
+    "wikimedia-hawa-mahal-image"
   ],
   "coverageStatus": "partial",
   "validationStatus": "valid",
@@ -84,13 +101,13 @@
   "readiness": {
     "identity": "pass",
     "coordinates": "pass",
-    "attractions": "partial",
-    "accommodation": "fail",
-    "restaurants": "fail",
-    "experiences": "fail",
-    "events": "fail",
+    "attractions": "pass",
+    "accommodation": "partial",
+    "restaurants": "pass",
+    "experiences": "pass",
+    "events": "pass",
     "sources": "pass",
-    "images": "fail",
+    "images": "pass",
     "rag": "partial",
     "planner": "not_ready"
   }
