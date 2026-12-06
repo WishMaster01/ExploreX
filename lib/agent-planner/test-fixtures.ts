@@ -59,27 +59,80 @@ export const testPlan: ValidTripInfo = {
 
 export const sufficientEvidence: KnowledgeEvidence[] = [
   evidence("destination", "Jaipur", ["destination_identity"]),
-  evidence("place", "Test Heritage Site", [
-    "place_name",
-    "place_coordinates",
-    "place_address",
-    "place_details",
-  ]),
-  evidence("place-two", "Test Museum", ["place_name"]),
-  evidence("place-three", "Test Garden", ["place_name"]),
-  evidence("hotel", "Test Heritage Hotel", [
-    "accommodation",
-    "accommodation_price",
-    "accommodation_coordinates",
-    "accommodation_rating",
-    "accommodation_address",
-  ]),
+  evidence(
+    "place",
+    "Test Heritage Site",
+    [
+      "place_name",
+      "place_coordinates",
+      "place_address",
+      "place_details",
+      "place_opening_hours",
+      "place_ticket_price",
+    ],
+    26.91,
+    75.81,
+  ),
+  evidence(
+    "place-two",
+    "Test Museum",
+    [
+      "place_name",
+      "place_coordinates",
+      "place_address",
+      "place_details",
+      "place_opening_hours",
+    ],
+    26.92,
+    75.82,
+  ),
+  evidence(
+    "place-three",
+    "Test Garden",
+    [
+      "place_name",
+      "place_coordinates",
+      "place_address",
+      "place_details",
+      "place_opening_hours",
+    ],
+    26.93,
+    75.83,
+  ),
+  evidence(
+    "hotel",
+    "Test Heritage Hotel",
+    [
+      "accommodation",
+      "accommodation_price",
+      "accommodation_coordinates",
+      "accommodation_rating",
+      "accommodation_address",
+    ],
+    26.9,
+    75.8,
+  ),
+  evidence(
+    "restaurant",
+    "Test Jaipur Restaurant",
+    [
+      "restaurant",
+      "restaurant_price",
+      "restaurant_coordinates",
+      "restaurant_cuisine",
+      "restaurant_meal_type",
+    ],
+    26.9,
+    75.8,
+  ),
 ];
 
 function evidence(
   id: string,
   title: string,
   factTypes: string[],
+  latitude?: number,
+  longitude?: number,
 ): KnowledgeEvidence {
   return {
     id,
@@ -94,6 +147,9 @@ function evidence(
     categoryIds: [],
     factTypes,
     verificationStatus: "VERIFIED",
+    ...(latitude !== undefined && longitude !== undefined
+      ? { latitude, longitude }
+      : {}),
     sourceUrl: "https://example.org/source",
     attribution: "Test attribution",
     license: "Test license",
@@ -132,6 +188,7 @@ export function makePlannerState(
     preferences: undefined,
     evidence: [],
     missingEvidence: [],
+    missingFactTypes: [],
     candidateAttempt: 0,
     candidate: undefined,
     plan: undefined,

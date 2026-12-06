@@ -33,7 +33,7 @@ export const knowledgeDocumentInputSchema = z
     sourceDocumentId: z.string().trim().min(2).max(240),
     title: z.string().trim().min(1).max(300),
     content: z.string().trim().min(1).max(20_000),
-    destinationId: z.string().trim().min(2).max(160).optional(),
+    destinationId: z.string().trim().min(2).max(160),
     categoryIds: z.array(z.string().trim().min(1).max(160)).max(40),
     factTypes: z.array(z.string().trim().min(1).max(80)).max(40),
     language: z.string().trim().min(2).max(20),
@@ -75,7 +75,19 @@ export const knowledgeDocumentInputSchema = z
 
 export const knowledgeSearchSchema = z
   .object({
-    query: z.string().trim().min(2).max(1_000),
+    query: z
+      .string()
+      .trim()
+      .min(2)
+      .max(1_000)
+      .transform((value) =>
+        value
+          .normalize("NFKC")
+          .replace(/[’']/g, "")
+          .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+          .replace(/\s+/g, " ")
+          .trim(),
+      ),
     destinationId: z.string().trim().min(2).max(160).optional(),
     categoryIds: z.array(z.string().trim().min(1).max(160)).max(20).optional(),
     language: z.string().trim().min(2).max(20).optional(),

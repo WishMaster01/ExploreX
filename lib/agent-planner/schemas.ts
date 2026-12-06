@@ -68,6 +68,8 @@ export const plannerEvidenceSchema = z
     score: z.number().finite(),
     retrievalMethods: z.array(z.string()),
     retrievedAt: z.string().datetime(),
+    latitude: z.number().finite().min(-90).max(90).optional(),
+    longitude: z.number().finite().min(-180).max(180).optional(),
   })
   .strict();
 
@@ -93,9 +95,19 @@ export const agentPlannerResponseSchema = z
     ]),
     runId: z.string().uuid(),
     trip_plan: tripInfoSchema.optional(),
-    evidence: z.array(plannerEvidenceSchema).max(12),
+    evidence: z.array(plannerEvidenceSchema).max(40),
     warnings: z.array(z.string().max(240)).max(20),
     missingEvidence: z.array(z.string().max(240)).max(20),
+    missingFactTypes: z.array(z.string().max(100)).max(40),
+    evidenceFailure: z
+      .object({
+        code: z.literal("INSUFFICIENT_EVIDENCE"),
+        destination: z.string().max(160).nullable(),
+        missingFactTypes: z.array(z.string().max(100)).max(40),
+        suggestedAction: z.string().max(500),
+      })
+      .strict()
+      .nullable(),
     validation: plannerValidationSchema,
     estimates: z
       .object({

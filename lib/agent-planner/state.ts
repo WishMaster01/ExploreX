@@ -27,6 +27,7 @@ export const agentPlannerState = Annotation.Root({
   preferences: Annotation<ExtractedPreferences | undefined>(),
   evidence: Annotation<PlannerEvidence[]>(),
   missingEvidence: Annotation<string[]>(),
+  missingFactTypes: Annotation<string[]>(),
   candidateAttempt: Annotation<number>(),
   candidate: Annotation<ValidTripInfo | undefined>(),
   plan: Annotation<ValidTripInfo | undefined>(),

@@ -1,6 +1,8 @@
 export const travelSourceTypes = [
   "VERIFIED",
   "PROVIDER_SOURCED",
+  "COMMUNITY_VERIFIED",
+  "CURATED",
   "COMMUNITY_SUBMITTED",
   "ESTIMATED",
   "AI_GENERATED",
@@ -16,6 +18,8 @@ export type TravelSourceMetadata = {
   source: TravelSourceType;
   provider: string | null;
   retrievedAt: string | null;
+  sourceRefs?: string[];
+  trustLevel?: TravelSourceType;
   placeId?: string;
   mapsUrl?: string;
   note?: string;

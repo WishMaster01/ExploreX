@@ -36,7 +36,12 @@ describe("travel knowledge contracts", () => {
     expect(() =>
       knowledgeSearchSchema.parse({ query: "Jaipur", radiusKm: 20 }),
     ).toThrow();
-    expect(knowledgeSearchSchema.parse({ query: "Jaipur" }).limit).toBe(6);
+    expect(
+      knowledgeSearchSchema.parse({
+        query: "Jaipur",
+        destinationId: "jaipur-in",
+      }).limit,
+    ).toBe(6);
   });
 
   it("validates explicit planner abstention and traceable HTTPS source metadata", () => {
@@ -129,6 +134,36 @@ describe("travel knowledge contracts", () => {
       ).sufficient,
     ).toBe(false);
   });
+
+  it.each([
+    [
+      "A: 3-day couple/friends heritage, food, photography at ₹15,000",
+      "heritage food photography",
+    ],
+    ["B: 2-day solo budget trip", "budget"],
+    ["C: 4-day family heritage, culture, food", "family heritage culture food"],
+    [
+      "D: 3-day couple romantic, photography, food",
+      "romantic photography food",
+    ],
+  ])(
+    "keeps planner evidence requirements strict for %s",
+    (_caseName, _interests) => {
+      const assessment = assessPlannerEvidence(
+        curatedKnowledgeDocuments.map((document) => ({
+          title: document.title,
+          factTypes: document.factTypes,
+          verificationStatus: document.verificationStatus,
+        })),
+      );
+      expect(assessment.sufficient).toBe(false);
+      expect(assessment.missingFactTypes).toContain(
+        "accommodation_coordinates",
+      );
+      expect(assessment.missingFactTypes).toContain("restaurant_price");
+      expect(assessment.missingFactTypes).toContain("place_opening_hours");
+    },
+  );
 
   it("fuses methods without duplicate evidence and retains method provenance", () => {
     const fused = reciprocalRankFusion([

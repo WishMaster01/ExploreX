@@ -99,6 +99,7 @@ export async function executeAgentPlannerGraph(input: {
     preferences: undefined,
     evidence: [],
     missingEvidence: [],
+    missingFactTypes: [],
     candidateAttempt: 0,
     candidate: undefined,
     plan: undefined,
@@ -250,6 +251,8 @@ export async function runAgentTripPlanner(
       evidence: [],
       warnings: [],
       missingEvidence: [],
+      missingFactTypes: [],
+      evidenceFailure: null,
       validation: { passed: false, errors: [], warnings: [] },
       estimates: null,
       execution: {

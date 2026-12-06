@@ -23,6 +23,19 @@ const destinationCatalog = travelDestinationCatalogSchema.parse(
 
 export const ragSources: RagSource[] = registry;
 
+export function isIndexableRagSource(source: RagSource) {
+  const policy = source.storagePolicy.toLowerCase();
+  const allowedPolicy =
+    /^(factual names only|name and stable identifier only|factual coordinates and independently phrased metadata only|factual names and independently phrased factual summaries only|store date rows with calendar year and source|store factual route and location references only)/.test(
+      policy,
+    );
+  return (
+    source.currentUse === "used" &&
+    source.licenseStatus === "attribution_required" &&
+    allowedPolicy
+  );
+}
+
 function findSource(sourceId: string) {
   return registry.find((source) => source.id === sourceId);
 }
@@ -98,7 +111,7 @@ function buildDestinationDocuments(
     .find(
       (candidate) =>
         candidate?.currentUse === "used" &&
-        candidate.licenseStatus === "attribution_required" &&
+        isIndexableRagSource(candidate) &&
         !candidate.storagePolicy.toLowerCase().includes("coordinate"),
     );
 
@@ -128,7 +141,7 @@ function buildDestinationDocuments(
     .find(
       (candidate) =>
         candidate?.currentUse === "used" &&
-        candidate.licenseStatus === "attribution_required" &&
+        isIndexableRagSource(candidate) &&
         candidate.storagePolicy.toLowerCase().includes("coordinate"),
     );
 
@@ -168,7 +181,7 @@ function buildDestinationDocuments(
       .map(findSource)
       .filter(
         (candidate): candidate is NonNullable<typeof candidate> =>
-          candidate?.currentUse === "used",
+          candidate?.currentUse === "used" && isIndexableRagSource(candidate),
       );
     const addPlaceFact = (
       suffix: string,
@@ -207,11 +220,19 @@ function buildDestinationDocuments(
     const detailSource = linkedSources.find((source) =>
       /independently phrased factual summaries/i.test(source.storagePolicy),
     );
-    if (detailSource && place.description)
-      addPlaceFact("details", detailSource, "place_details", place.description);
+    if (detailSource && place.description) {
+      const description = [
+        `Place: ${place.name}`,
+        `Destination: ${destination.name} (${destination.id})`,
+        `Place type: ${place.placeType}`,
+        `Categories: ${place.categoryIds.join(", ") || "unavailable"}`,
+        `Description: ${place.description}`,
+      ].join(". ");
+      addPlaceFact("details", detailSource, "place_details", description);
+    }
     const coordinateSource = linkedSources.find(
       (source) =>
-        source.licenseStatus === "attribution_required" &&
+        isIndexableRagSource(source) &&
         /factual coordinates/i.test(source.storagePolicy),
     );
     if (coordinateSource && place.coordinates)
@@ -224,7 +245,7 @@ function buildDestinationDocuments(
       );
     const addressSource = linkedSources.find(
       (source) =>
-        source.licenseStatus === "attribution_required" &&
+        isIndexableRagSource(source) &&
         /store factual route and location references only/i.test(
           source.storagePolicy,
         ),
@@ -243,8 +264,8 @@ function buildDestinationDocuments(
       .map(findSource)
       .find(
         (candidate) =>
-          candidate?.currentUse === "used" &&
-          candidate.licenseStatus === "attribution_required" &&
+          candidate !== undefined &&
+          isIndexableRagSource(candidate) &&
           /^store date rows with calendar year and source/i.test(
             candidate.storagePolicy,
           ),
@@ -281,8 +302,7 @@ function buildDestinationDocuments(
         .map(findSource)
         .find(
           (candidate) =>
-            candidate?.currentUse === "used" &&
-            candidate.licenseStatus === "attribution_required",
+            candidate !== undefined && isIndexableRagSource(candidate),
         );
       if (!source) continue;
       documents.push(
@@ -310,7 +330,10 @@ function buildDestinationDocuments(
 }
 
 export const curatedKnowledgeDocuments: KnowledgeDocumentInput[] =
-  destinationCatalog.flatMap(buildDestinationDocuments);
+  destinationCatalog.flatMap(buildDestinationDocuments).filter((document) => {
+    const source = findSource(document.sourceId);
+    return Boolean(source && isIndexableRagSource(source));
+  });
 
 export const supportedKnowledgeDestinations = destinationCatalog.map(
   (destination) => ({

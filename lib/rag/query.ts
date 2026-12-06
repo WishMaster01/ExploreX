@@ -9,7 +9,7 @@ export function buildKnowledgeFilters(
   const values: unknown[] = includeQuery ? [input.query] : [];
   const clauses = [
     `d."isCurrent"=true AND d."isActive"=true`,
-    `d."verificationStatus" IN ('VERIFIED','PROVIDER_SOURCED','CURATED')`,
+    `d."verificationStatus" IN ('VERIFIED','PROVIDER_SOURCED','COMMUNITY_VERIFIED','CURATED')`,
     `(d.visibility='PUBLIC' OR (d.visibility='PRIVATE' AND d."ownerId"=$${values.push(ownerId)}))`,
   ];
   if (input.destinationId)

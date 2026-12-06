@@ -71,6 +71,7 @@ describe("bounded LangGraph trip planner", () => {
       ownerId: null,
       dependencies: dependencies(),
     });
+    expect(response.validation.errors).toEqual([]);
     expect(response.status).toBe("ready");
     expect(response.validation.passed).toBe(true);
     expect(response.trip_plan?.origin).toBe("Delhi");
@@ -189,5 +190,119 @@ describe("bounded LangGraph trip planner", () => {
     });
     expect(response.status).toBe("provider_unavailable");
     expect(response.trip_plan).toBeUndefined();
+  });
+
+  it.each([
+    {
+      label: "Test A (Critical Acceptance): 3 days, 2 travelers, ₹15,000, heritage + food + photography",
+      prompt: "Plan a 3-day Jaipur trip for 2 people under ₹15,000 focused on heritage, food and photography.",
+      days: 3,
+      groupSize: "2 people",
+      budget: "15000 INR",
+      interests: ["heritage", "food", "photography"],
+    },
+    {
+      label: "Test B: 2 days, 1 traveler, budget trip",
+      prompt: "Plan a 2-day budget Jaipur trip for 1 traveler.",
+      days: 2,
+      groupSize: "1 person",
+      budget: "6000 INR",
+      interests: ["budget_backpacking"],
+    },
+    {
+      label: "Test C: 4 days, family, heritage + culture + food",
+      prompt: "Plan a 4-day family Jaipur trip focused on heritage, culture and food.",
+      days: 4,
+      groupSize: "4 people",
+      budget: "30000 INR",
+      interests: ["heritage", "culture", "food"],
+    },
+    {
+      label: "Test D: 3 days, couple, romantic + photography + food",
+      prompt: "Plan a 3-day romantic Jaipur trip for a couple focused on photography and food.",
+      days: 3,
+      groupSize: "2 people",
+      budget: "20000 INR",
+      interests: ["romantic_family", "photography", "food"],
+    },
+  ])("produces an evidence-backed Jaipur itinerary for $label", async ({ prompt, days, groupSize, budget, interests }) => {
+    const scenarioPreferences = {
+      ...testPreferences,
+      group_size: groupSize,
+      budget,
+      duration: `${days} days`,
+      interests,
+    };
+    const placeNames = ["Test Heritage Site", "Test Museum", "Test Garden"];
+    const scenarioPlan = {
+      ...testPlan,
+      group_size: groupSize,
+      budget,
+      duration: `${days} days`,
+      interests,
+      restaurants: [
+        {
+          restaurant_name: "Test Jaipur Restaurant",
+          cuisine: "Rajasthani",
+          price: "400 INR",
+          geo_coordinates: { latitude: 26.9, longitude: 75.8 },
+          rating: 4.2,
+          note: "Deterministic restaurant fixture.",
+        },
+      ],
+      itinerary: Array.from({ length: days }, (_, idx) => ({
+        day: idx + 1,
+        day_plan: `Day ${idx + 1} heritage and food route`,
+        best_time_to_visit_day: "Morning",
+        activities: [
+          {
+            ...testPlan.itinerary[0]!.activities[0]!,
+            place_name: placeNames[idx % placeNames.length]!,
+            scheduled_start: "09:30",
+            scheduled_end: "11:00",
+          },
+        ],
+      })),
+    };
+    const scenarioModel = model({
+      generateStructured: (async <T>({ task }: { task: string }) => ({
+        value: (task === "extract_trip_preferences"
+          ? scenarioPreferences
+          : { trip_plan: scenarioPlan }) as T,
+        metrics: {
+          provider: "openrouter",
+          model: "mock-model",
+          latencyMs: 2,
+          inputTokens: 20,
+          outputTokens: 30,
+          estimatedCostUsd: 0.0001,
+          retries: 0,
+        },
+      })) as AgentModelProvider["generateStructured"],
+    });
+    const response = await executeAgentPlannerGraph({
+      request: {
+        schemaVersion: "1.0",
+        messages: [{ role: "user", content: prompt }],
+      },
+      runId: randomUUID(),
+      ownerId: null,
+      dependencies: dependencies(scenarioModel),
+    });
+
+    expect(response.status).toBe("ready");
+    expect(response.validation.passed).toBe(true);
+    expect(response.trip_plan?.itinerary).toHaveLength(days);
+    expect(response.trip_plan?.hotels[0]?.source_metadata?.sourceRefs?.length).toBeGreaterThan(0);
+    expect(response.trip_plan?.hotels[0]?.source_metadata?.trustLevel).toBe("VERIFIED");
+    expect(response.trip_plan?.restaurants?.[0]?.source_metadata?.sourceRefs?.length).toBeGreaterThan(0);
+    for (const day of response.trip_plan?.itinerary ?? []) {
+      for (const activity of day.activities) {
+        expect(activity.source_metadata?.sourceRefs?.length).toBeGreaterThan(0);
+        expect(activity.source_metadata?.trustLevel).toBe("VERIFIED");
+        expect(activity.geo_coordinates.latitude).toBeGreaterThan(26);
+        expect(activity.geo_coordinates.longitude).toBeGreaterThan(75);
+      }
+    }
   });
 });

@@ -9,6 +9,7 @@ import {
 import { requestEmbeddings } from "../lib/rag/embedding-client.ts";
 import {
   curatedKnowledgeDocuments,
+  isIndexableRagSource,
   ragSources,
 } from "../lib/rag/curated-corpus.ts";
 
@@ -44,17 +45,7 @@ const costPerMillion = costPerMillionRaw?.trim()
   : undefined;
 
 function sourceMayBeIndexed(source) {
-  const policy = source.storagePolicy.toLowerCase();
-  const statusAllowsStorage = source.licenseStatus === "attribution_required";
-  const narrowlyPermittedFactPolicy =
-    /^(factual names only|name and stable identifier only|factual coordinates and independently phrased metadata only|factual names and independently phrased factual summaries only|store date rows with calendar year and source|store factual route and location references only)/.test(
-      policy,
-    );
-  return (
-    source.currentUse === "used" &&
-    statusAllowsStorage &&
-    narrowlyPermittedFactPolicy
-  );
+  return isIndexableRagSource(source);
 }
 
 function stableDocumentHash(document) {
@@ -86,6 +77,26 @@ function failureDetails(error) {
 
 async function main() {
   if (!apply) {
+    for (const document of curatedKnowledgeDocuments) {
+      const source = ragSources.find((item) => item.id === document.sourceId);
+      if (
+        duplicateKeys.has(
+          `${document.sourceId}\u0000${document.sourceDocumentId}`,
+        )
+      ) {
+        summary.quarantined.push({
+          sourceId: document.sourceId,
+          sourceDocumentId: document.sourceDocumentId,
+          errorCode: "DUPLICATE_SOURCE_DOCUMENT_ID",
+        });
+      } else if (!source || !sourceMayBeIndexed(source)) {
+        summary.quarantined.push({
+          sourceId: document.sourceId,
+          sourceDocumentId: document.sourceDocumentId,
+          errorCode: "SOURCE_STORAGE_POLICY_BLOCKED",
+        });
+      }
+    }
     process.stdout.write(
       `${JSON.stringify(
         {

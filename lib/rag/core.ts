@@ -3,9 +3,21 @@ import { createHash } from "node:crypto";
 export const RETRIEVABLE_STATUSES = [
   "VERIFIED",
   "PROVIDER_SOURCED",
+  "COMMUNITY_VERIFIED",
+  // Retain the old label for historical documents; new community records use
+  // the canonical COMMUNITY_VERIFIED status.
   "CURATED",
 ] as const;
 const retrievableStatusSet = new Set<string>(RETRIEVABLE_STATUSES);
+const trustRank: Record<string, number> = {
+  VERIFIED: 6,
+  PROVIDER_SOURCED: 5,
+  COMMUNITY_VERIFIED: 4,
+  CURATED: 3,
+  USER_PROVIDED: 2,
+  ESTIMATED: 1,
+  AI_GENERATED: 0,
+};
 
 export type KnowledgeDocumentInput = {
   sourceId: string;
@@ -70,8 +82,17 @@ export type RankedKnowledgeDocument = {
 export type PlannerEvidenceAssessment = {
   sufficient: boolean;
   reasons: string[];
+  missingFactTypes: string[];
   supportedPlaceNames: string[];
 };
+
+export function normalizeKnowledgeQuery(value: string) {
+  return normalizeKnowledgeText(value)
+    .toLocaleLowerCase("en")
+    .replace(/[’']/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
 
 export function normalizeKnowledgeText(value: string) {
   return value
@@ -195,6 +216,12 @@ export function reciprocalRankFusion<T extends { id: string }>(
   return [...merged.values()]
     .sort(
       (left, right) =>
+        ("verificationStatus" in right.document
+          ? (trustRank[String(right.document.verificationStatus)] ?? -1)
+          : 0) -
+          ("verificationStatus" in left.document
+            ? (trustRank[String(left.document.verificationStatus)] ?? -1)
+            : 0) ||
         right.score - left.score ||
         left.document.id.localeCompare(right.document.id),
     )
@@ -215,33 +242,103 @@ export function assessPlannerEvidence(
     retrievableStatusSet.has(document.verificationStatus),
   );
   const factTypes = new Set(accepted.flatMap((document) => document.factTypes));
+  const entities = new Map<string, Set<string>>();
+  for (const document of accepted) {
+    const key = document.title.trim().toLocaleLowerCase("en");
+    const facts = entities.get(key) ?? new Set<string>();
+    document.factTypes.forEach((factType) => facts.add(factType));
+    entities.set(key, facts);
+  }
+  const places = [...entities.values()].filter((facts) =>
+    facts.has("place_name"),
+  );
   const placeNames = accepted
     .filter((document) => document.factTypes.includes("place_name"))
     .map((document) => document.title);
-  const reasons: string[] = [];
-  if (!factTypes.has("destination_identity"))
-    reasons.push("No sourced destination identity was retrieved.");
-  if (placeNames.length < 3)
-    reasons.push("Fewer than three sourced place names are available.");
-  if (!factTypes.has("place_coordinates"))
-    reasons.push("Sourced coordinates for itinerary places are unavailable.");
-  if (!factTypes.has("place_address"))
-    reasons.push("Sourced addresses for itinerary places are unavailable.");
-  if (!factTypes.has("place_details"))
-    reasons.push("Sourced attraction details are unavailable.");
-  if (!factTypes.has("accommodation"))
-    reasons.push("Sourced accommodation records are unavailable.");
-  if (!factTypes.has("accommodation_price"))
-    reasons.push("Sourced accommodation prices are unavailable.");
-  if (!factTypes.has("accommodation_coordinates"))
-    reasons.push("Sourced accommodation coordinates are unavailable.");
-  if (!factTypes.has("accommodation_rating"))
-    reasons.push("Sourced accommodation ratings are unavailable.");
-  if (!factTypes.has("accommodation_address"))
-    reasons.push("Sourced accommodation addresses are unavailable.");
+  const requirements: Array<[string, string]> = [
+    ["destination_identity", "destination identity"],
+    ["place_name", "place names"],
+    ["accommodation", "accommodation records"],
+    ["restaurant", "restaurant records"],
+  ];
+  const missingFactTypes = requirements
+    .filter(([factType]) => !factTypes.has(factType))
+    .map(([factType]) => factType);
+  if (placeNames.length < 3 && !missingFactTypes.includes("place_name"))
+    missingFactTypes.push("place_name");
+  const placeRequirements: Array<[string, string]> = [
+    ["place_coordinates", "place coordinates"],
+    ["place_address", "place addresses"],
+    ["place_details", "place details"],
+    ["place_opening_hours", "place opening hours"],
+  ];
+  for (const [factType, label] of placeRequirements)
+    if (places.filter((facts) => facts.has(factType)).length < 3) {
+      missingFactTypes.push(factType);
+      requirements.push([factType, label]);
+    }
+  const hotelFacts = [...entities.values()].filter((facts) =>
+    facts.has("accommodation"),
+  );
+  const hotelRequirements: Array<[string, string]> = [
+    ["accommodation_price", "accommodation prices"],
+    ["accommodation_coordinates", "hotel coordinates"],
+    ["accommodation_rating", "hotel ratings"],
+    ["accommodation_address", "hotel addresses"],
+  ];
+  for (const [factType, label] of hotelRequirements)
+    if (!hotelFacts.some((facts) => facts.has(factType))) {
+      missingFactTypes.push(factType);
+      requirements.push([factType, label]);
+    }
+  const restaurantFacts = [...entities.values()].filter((facts) =>
+    facts.has("restaurant"),
+  );
+  const restaurantRequirements: Array<[string, string]> = [
+    ["restaurant_price", "restaurant prices"],
+    ["restaurant_coordinates", "restaurant coordinates"],
+    ["restaurant_cuisine", "restaurant cuisine details"],
+    ["restaurant_meal_type", "restaurant meal types"],
+  ];
+  for (const [factType, label] of restaurantRequirements)
+    if (!restaurantFacts.some((facts) => facts.has(factType))) {
+      missingFactTypes.push(factType);
+      requirements.push([factType, label]);
+    }
+  if (
+    hotelFacts.length &&
+    !hotelFacts.some((facts) =>
+      [
+        "accommodation_price",
+        "accommodation_coordinates",
+        "accommodation_rating",
+        "accommodation_address",
+      ].every((factType) => facts.has(factType)),
+    ) &&
+    !missingFactTypes.includes("accommodation")
+  )
+    missingFactTypes.push("accommodation");
+  if (
+    restaurantFacts.length &&
+    !restaurantFacts.some((facts) =>
+      [
+        "restaurant_price",
+        "restaurant_coordinates",
+        "restaurant_cuisine",
+        "restaurant_meal_type",
+      ].every((factType) => facts.has(factType)),
+    ) &&
+    !missingFactTypes.includes("restaurant")
+  )
+    missingFactTypes.push("restaurant");
+  const reasons = missingFactTypes.map(
+    (factType) =>
+      `Missing ${requirements.find(([type]) => type === factType)?.[1] ?? factType}.`,
+  );
   return {
     sufficient: reasons.length === 0,
     reasons,
+    missingFactTypes,
     supportedPlaceNames: placeNames,
   };
 }

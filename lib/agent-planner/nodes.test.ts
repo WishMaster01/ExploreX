@@ -113,9 +113,27 @@ describe("agent planner nodes", () => {
     }).evidenceRetrieval;
     const result = await insufficient(state);
     expect(result.failureCode).toBe("insufficient_evidence");
-    expect(result.missingEvidence).toContain(
-      "No sourced destination identity was retrieved.",
+    expect(result.missingEvidence).toContain("Missing destination identity.");
+  });
+
+  it("drops cross-destination and AI-generated evidence before assessment or prompting", async () => {
+    const foreign = sufficientEvidence.map((item) => ({
+      ...item,
+      destinationId: "mumbai-india",
+    }));
+    const generated = sufficientEvidence.map((item) => ({
+      ...item,
+      verificationStatus: "AI_GENERATED",
+    }));
+    const node = createPlannerNodes({
+      ...dependencies(),
+      retrieve: async () => [...foreign, ...generated],
+    }).evidenceRetrieval;
+    const result = await node(
+      makePlannerState({ preferences: testPreferences }),
     );
+    expect(result.evidence).toEqual([]);
+    expect(result.failureCode).toBe("insufficient_evidence");
   });
 
   it("generates a strictly structured candidate and counts a bounded repair attempt", async () => {
@@ -133,7 +151,11 @@ describe("agent planner nodes", () => {
   it("builds the initial plan from extracted preferences and strips model provenance claims", async () => {
     const node = createPlannerNodes(dependencies()).initialPlan;
     const result = await node(
-      makePlannerState({ preferences: testPreferences, candidate: testPlan }),
+      makePlannerState({
+        preferences: testPreferences,
+        candidate: testPlan,
+        evidence: sufficientEvidence,
+      }),
     );
     expect(result.plan).toMatchObject({
       origin: "Delhi",
@@ -141,8 +163,15 @@ describe("agent planner nodes", () => {
       budget: "10000 INR",
     });
     expect(result.plan?.hotels[0]?.source_metadata).toMatchObject({
-      source: "AI_GENERATED",
-      provider: "ai_agent_openrouter",
+      source: "VERIFIED",
+      provider: "Test source",
+      trustLevel: "VERIFIED",
+      sourceRefs: ["test-source"],
+    });
+    expect(result.plan?.itinerary[0]?.activities[0]).toMatchObject({
+      geo_coordinates: { latitude: 26.91, longitude: 75.81 },
+      place_address: "Test Heritage Site, Jaipur",
+      source_metadata: { trustLevel: "VERIFIED", sourceRefs: ["test-source"] },
     });
   });
 

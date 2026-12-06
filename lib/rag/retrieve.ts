@@ -129,6 +129,8 @@ export async function retrieveKnowledge(
 ) {
   const started = performance.now();
   const query = knowledgeSearchSchema.parse(input);
+  if (!query.destinationId)
+    throw new Error("Destination ID is required for travel evidence retrieval");
   const environment = getServerEnvironment();
   let semantic: ReturnType<typeof mapRows> = [];
   let semanticStatus: "available" | "disabled" | "failed" = "disabled";
@@ -169,10 +171,28 @@ export async function retrieveKnowledge(
   }
   if (signal?.aborted) throw new Error("Request cancelled");
   const keyword = await queryRows(query, ownerId, "keyword");
-  const evidence = reciprocalRankFusion([
+  const fused = reciprocalRankFusion([
     oneChunkPerDocument(semantic),
     oneChunkPerDocument(keyword),
-  ])
+  ]);
+  const trustRank: Record<string, number> = {
+    VERIFIED: 6,
+    PROVIDER_SOURCED: 5,
+    COMMUNITY_VERIFIED: 4,
+    CURATED: 3,
+    USER_PROVIDED: 2,
+    ESTIMATED: 1,
+    AI_GENERATED: 0,
+  };
+  const evidence = fused
+    .filter((item) => item.destinationId === query.destinationId)
+    .sort(
+      (left, right) =>
+        (trustRank[right.verificationStatus] ?? -1) -
+          (trustRank[left.verificationStatus] ?? -1) ||
+        right.score - left.score ||
+        left.id.localeCompare(right.id),
+    )
     .slice(0, query.limit)
     .map((item) => ({
       ...item,

@@ -28,6 +28,8 @@ export const travelSourceMetadataSchema = z
     source: z.enum(travelSourceTypes),
     provider: z.string().nullable(),
     retrievedAt: z.string().datetime().nullable(),
+    sourceRefs: z.array(z.string().min(1).max(160)).max(20).optional(),
+    trustLevel: z.enum(travelSourceTypes).optional(),
     placeId: z.string().optional(),
     mapsUrl: z
       .string()
