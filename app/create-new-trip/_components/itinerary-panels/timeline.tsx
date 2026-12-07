@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { motion } from "motion/react";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { fadeUp } from "./panel-primitives";
 import { GlassPanel, SectionHeading } from "@/components/travel/TravelUI";
 import { useTripPlan } from "@/context/TripPlanContext";
 import { googleMapsPlaceSearchUrl } from "@/lib/travel-data/maps";
+import { priceLabel, trustLabel } from "@/lib/travel-data/provenance-display";
 
 export function TimelinePanel({ trip }: { trip: DisplayTrip }) {
   const [selectedDay, setSelectedDay] = useState("all");
@@ -126,8 +127,8 @@ export function TimelinePanel({ trip }: { trip: DisplayTrip }) {
                                   "VERIFIED" ||
                                 segment.sourceMetadata?.source ===
                                   "PROVIDER_SOURCED"
-                                  ? "Name matched; details unverified"
-                                  : "AI suggestion · confirm details"}
+                                  ? trustLabel(segment.sourceMetadata)
+                                  : trustLabel(segment.sourceMetadata)}
                               </span>
                             </div>
                             <p className="mt-1 flex items-start gap-1.5 text-sm text-slate-600">
@@ -143,15 +144,57 @@ export function TimelinePanel({ trip }: { trip: DisplayTrip }) {
                                   : `Visit duration estimate: ${segment.duration}`}
                               </span>
                               <span className="font-medium">
-                                Cost estimate: {segment.cost}
+                                {segment.cost || "Price unavailable"} ·{" "}
+                                {priceLabel(segment.priceStatus)}
                               </span>
                               {segment.distanceKm !== undefined && (
                                 <span>
                                   {segment.distanceKm.toFixed(1)} km from
-                                  previous stop · estimate
+                                  previous stop Â· estimate
                                 </span>
                               )}
+                              {segment.openingWindow && (
+                                <span>
+                                  Opening window: {segment.openingWindow}
+                                </span>
+                              )}
+                              {segment.travelTime && (
+                                <span>Travel time: {segment.travelTime}</span>
+                              )}
                             </div>
+                            <p className="mt-3 text-sm text-slate-700">
+                              <span className="font-semibold">
+                                Why it fits:
+                              </span>{" "}
+                              {segment.whyItFits}
+                            </p>
+                            {segment.sourceMetadata?.sourceUrls?.length ? (
+                              <details className="mt-2 text-xs text-slate-600">
+                                <summary className="min-h-9 cursor-pointer py-2 font-semibold">
+                                  Sources
+                                </summary>
+                                <ul className="list-disc space-y-1 pl-5">
+                                  {segment.sourceMetadata.sourceUrls
+                                    .slice(0, 5)
+                                    .map((url) => (
+                                      <li key={url}>
+                                        <a
+                                          className="underline"
+                                          href={url}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                        >
+                                          Open source
+                                        </a>
+                                      </li>
+                                    ))}
+                                </ul>
+                              </details>
+                            ) : (
+                              <p className="mt-2 text-xs text-amber-800">
+                                Source details are unavailable for this item.
+                              </p>
+                            )}
                             {editing === key ? (
                               <form
                                 className="mt-3 space-y-2 border-t border-slate-100 pt-3"

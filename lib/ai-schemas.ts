@@ -22,6 +22,14 @@ const coordinateSchema = z
     longitude: z.coerce.number().min(-180).max(180),
   })
   .strict();
+const imageMetadataSchema = z
+  .object({
+    sourceUrl: z.string().url(),
+    attribution: z.string().trim().min(1).max(300),
+    license: z.string().trim().min(1).max(500),
+    subjectId: z.string().trim().min(1).max(200),
+  })
+  .strict();
 
 export const travelSourceMetadataSchema = z
   .object({
@@ -30,6 +38,9 @@ export const travelSourceMetadataSchema = z
     retrievedAt: z.string().datetime().nullable(),
     sourceRefs: z.array(z.string().min(1).max(160)).max(20).optional(),
     trustLevel: z.enum(travelSourceTypes).optional(),
+    verificationStatus: z.enum(travelSourceTypes).optional(),
+    entityId: z.string().min(1).max(200).optional(),
+    sourceUrls: z.array(z.string().url()).max(20).optional(),
     placeId: z.string().optional(),
     mapsUrl: z
       .string()
@@ -97,6 +108,7 @@ export const tripActivitySchema = z
     place_name: boundedText,
     place_details: boundedText,
     place_image_url: imageUrlSchema,
+    image_metadata: imageMetadataSchema.optional(),
     geo_coordinates: coordinateSchema,
     place_address: boundedText,
     ticket_pricing: optionalText,
@@ -156,6 +168,9 @@ export const tripActivitySchema = z
       ])
       .optional(),
     source_metadata: travelSourceMetadataSchema.optional(),
+    price_status: z
+      .enum(["VERIFIED", "ESTIMATED", "DYNAMIC", "UNAVAILABLE"])
+      .optional(),
   })
   .strict()
   .superRefine((activity, context) => {
@@ -177,6 +192,7 @@ export const tripHotelSchema = z
     hotel_address: boundedText,
     price_per_night: boundedText,
     hotel_image_url: imageUrlSchema,
+    image_metadata: imageMetadataSchema.optional(),
     geo_coordinates: coordinateSchema,
     rating: z.coerce.number().min(0).max(5),
     description: boundedText,
@@ -184,6 +200,9 @@ export const tripHotelSchema = z
     recommendation_reasons: z.array(z.string().max(300)).max(10).optional(),
     amenities: z.array(z.string().trim().max(80)).max(20).optional(),
     source_metadata: travelSourceMetadataSchema.optional(),
+    price_status: z
+      .enum(["VERIFIED", "ESTIMATED", "DYNAMIC", "UNAVAILABLE"])
+      .optional(),
   })
   .strict();
 
@@ -210,6 +229,9 @@ export const tripRestaurantSchema = z
     recommendation_score: z.number().min(0).max(1).optional(),
     recommendation_reasons: z.array(z.string().max(300)).max(10).optional(),
     source_metadata: travelSourceMetadataSchema.optional(),
+    price_status: z
+      .enum(["VERIFIED", "ESTIMATED", "DYNAMIC", "UNAVAILABLE"])
+      .optional(),
   })
   .strict();
 

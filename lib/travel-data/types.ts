@@ -19,6 +19,9 @@ export type TravelSourceMetadata = {
   provider: string | null;
   retrievedAt: string | null;
   sourceRefs?: string[];
+  sourceUrls?: string[];
+  entityId?: string;
+  verificationStatus?: TravelSourceType;
   trustLevel?: TravelSourceType;
   placeId?: string;
   mapsUrl?: string;

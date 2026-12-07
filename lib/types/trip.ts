@@ -14,6 +14,11 @@ export type TimelineSegment = {
   period: string;
   title: string;
   image: string;
+  imageAttribution?: {
+    attribution: string;
+    license: string;
+    sourceUrl: string;
+  };
   detail: string;
   cost: string;
   duration: string;
@@ -23,6 +28,11 @@ export type TimelineSegment = {
   routeStatus?: "PROVIDER_ROUTE" | "FALLBACK" | "UNAVAILABLE";
   distanceKm?: number;
   sourceMetadata?: TravelSourceMetadata;
+  entityId?: string;
+  whyItFits?: string;
+  openingWindow?: string;
+  travelTime?: string;
+  priceStatus?: "VERIFIED" | "ESTIMATED" | "DYNAMIC" | "UNAVAILABLE";
 };
 
 export type DisplayDay = {
@@ -38,12 +48,18 @@ export type DisplayHotel = {
   address: string;
   price: string;
   image: string;
-  rating: number;
+  imageAttribution?: {
+    attribution: string;
+    license: string;
+    sourceUrl: string;
+  };
+  rating?: number;
   description: string;
   recommendationScore?: number;
   sourceMetadata?: TravelSourceMetadata;
   amenities: string[];
   recommendationReasons: string[];
+  priceStatus?: "VERIFIED" | "ESTIMATED" | "DYNAMIC" | "UNAVAILABLE";
 };
 
 export type DisplayRestaurant = Restaurant & {
@@ -76,12 +92,18 @@ export type DisplayTrip = {
   budget: string;
   group_size: string;
   heroImage: string;
+  heroImageAttribution?: {
+    attribution: string;
+    license: string;
+    sourceUrl: string;
+  };
   totalActivities: number;
   hotels: DisplayHotel[];
   restaurants: DisplayRestaurant[];
   days: DisplayDay[];
   mapMarkers: MapMarker[];
   budgetBreakdown: { label: string; percent: number; amount: string }[];
+  estimatedTotal: string;
   budgetTiers: BudgetTier[];
   topAttractions: string[];
   insights: { label: string; value: string }[];

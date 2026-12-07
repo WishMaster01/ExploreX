@@ -5,6 +5,9 @@ import { DESTINATIONS } from "@/lib/data/destinations";
 
 type Suggestion = {
   id: string;
+  latitude: number | null;
+  longitude: number | null;
+  sourceUrl: string | null;
   title: string;
   description: string;
   category: string;
@@ -39,7 +42,18 @@ export function CommunitySuggestionsPanel({
       )
         .then(async (response) => (response.ok ? response.json() : null))
         .then((result) => {
-          if (result) setSuggestions(result.discoveries);
+          if (result)
+            setSuggestions(
+              result.discoveries.filter(
+                (item: Suggestion) =>
+                  item.trustSignals.moderatorReviewed &&
+                  item.trustSignals.sourceCorroborated &&
+                  !item.sensitiveLocation &&
+                  Number.isFinite(item.latitude) &&
+                  Number.isFinite(item.longitude) &&
+                  Boolean(item.sourceUrl),
+              ),
+            );
         })
         .catch(() => undefined);
     }, 0);
@@ -61,9 +75,9 @@ export function CommunitySuggestionsPanel({
         ExploreX Uncovered suggestions
       </h2>
       <p className="mt-1 text-sm text-muted-foreground">
-        These approved community tips are optional additions. They are not
-        verified travel facts and are kept separate from your generated
-        itinerary.
+        These community candidate signals were moderator reviewed and source
+        corroborated. They may inform recommendations, but do not establish
+        opening hours, prices, or other operating details.
       </p>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         {suggestions.slice(0, 4).map((item) => (

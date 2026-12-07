@@ -87,13 +87,30 @@ export function HeroPanel({
           </div>
 
           <div className="relative min-h-[260px] overflow-hidden lg:min-h-full">
-            <Image
-              src={trip.heroImage}
-              alt={trip.destination}
-              fill
-              className="object-cover"
-              sizes="(max-width: 1024px) 100vw, 40vw"
-            />
+            {trip.heroImage ? (
+              <Image
+                src={trip.heroImage}
+                alt={trip.destination}
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 40vw"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-slate-200 p-6 text-center text-sm text-slate-600">
+                A licensed destination image is not available yet.
+              </div>
+            )}
+            {trip.heroImageAttribution && (
+              <a
+                href={trip.heroImageAttribution.sourceUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="absolute right-3 top-3 rounded bg-black/60 px-2 py-1 text-[10px] text-white"
+              >
+                {trip.heroImageAttribution.attribution} ·{" "}
+                {trip.heroImageAttribution.license}
+              </a>
+            )}
 
             <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-slate-900/10 to-transparent" />
 

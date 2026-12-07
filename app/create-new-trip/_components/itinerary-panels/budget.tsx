@@ -22,9 +22,11 @@ export function BudgetPanel({ trip }: { trip: DisplayTrip }) {
         />
 
         <div className="mt-5 rounded-xl bg-slate-900 p-5 text-white">
-          <p className="text-sm text-slate-300">Modeled trip budget</p>
+          <p className="text-sm text-slate-300">Estimated total allocation</p>
 
-          <p className="mt-1 font-heading text-3xl font-bold">{trip.budget}</p>
+          <p className="mt-1 font-heading text-3xl font-bold">
+            {trip.estimatedTotal || trip.budget}
+          </p>
           <p className="mt-1 text-xs text-amber-200">
             AI planning estimate · not a live quote
           </p>
@@ -38,35 +40,50 @@ export function BudgetPanel({ trip }: { trip: DisplayTrip }) {
             </p>
           )}
 
-          <div className="mt-4 space-y-3">
-            {trip.budgetBreakdown.map(({ label, percent, amount }) => (
-              <div key={label}>
-                <div className="mb-1 flex flex-wrap justify-between gap-x-3 text-xs text-slate-300">
-                  <span>
-                    {label} <span className="text-slate-400">· estimated</span>
-                  </span>
-                  <span>
-                    {amount}{" "}
-                    <span className="text-slate-400">({percent}%)</span>
-                  </span>
-                </div>
+          {trip.budgetBreakdown.length === 0 ? (
+            <p className="mt-4 rounded-lg border border-dashed border-white/20 p-3 text-sm text-slate-200">
+              A category breakdown is unavailable because sourced budget data is
+              incomplete.
+            </p>
+          ) : (
+            <div className="mt-4 space-y-3">
+              {trip.budgetBreakdown.map(({ label, percent, amount }) => (
+                <div key={label}>
+                  <div className="mb-1 flex flex-wrap justify-between gap-x-3 text-xs text-slate-300">
+                    <span>
+                      {label}{" "}
+                      <span className="text-slate-400">
+                        · modeled allocation
+                      </span>
+                    </span>
+                    <span>
+                      {amount}{" "}
+                      <span className="text-slate-400">({percent}%)</span>
+                    </span>
+                  </div>
 
-                <div
-                  role="progressbar"
-                  aria-label={`${label} estimated allocation`}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={percent}
-                  className="h-2 overflow-hidden rounded-full bg-white/10"
-                >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-teal-400 to-teal-500"
-                    style={{ width: `${percent}%` }}
-                  />
+                    role="progressbar"
+                    aria-label={`${label} estimated allocation`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percent}
+                    className="h-2 overflow-hidden rounded-full bg-white/10"
+                  >
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-teal-400 to-teal-500"
+                      style={{ width: `${percent}%` }}
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs text-slate-300">
+            Category amounts are planning allocations, not quotes. Each activity
+            identifies its price as verified, estimated, dynamic, or
+            unavailable.
+          </p>
         </div>
 
         <div className="mt-4 grid gap-3">

@@ -8,9 +8,12 @@ import type {
   TripHotel,
   TripInfo,
 } from "./types/trip";
+import {
+  explanationForActivity,
+  hasImageAttribution,
+} from "@/lib/travel-data/provenance-display";
 
-const FALLBACK_IMAGE =
-  "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=1200&auto=format&fit=crop&q=80";
+const FALLBACK_IMAGE = "";
 
 const PERIODS = ["Morning", "Afternoon", "Evening"];
 const IMAGE_POOLS = {
@@ -149,13 +152,10 @@ function validRemoteImage(url?: string) {
 
 function safeImage(
   url: string | undefined,
-  seed: string,
-  fallbackKind: ImageKind,
+  _seed: string,
+  _fallbackKind: ImageKind,
 ) {
-  return (
-    validRemoteImage(url) ||
-    generatedImage(imageKindForText(seed, fallbackKind), seed)
-  );
+  return validRemoteImage(url) || "";
 }
 
 function inferPeriod(timeHint: string, index: number, total: number): string {
@@ -289,24 +289,23 @@ export function buildMapMarkers(trip: TripInfo): MapMarker[] {
 }
 
 export function withGeneratedTripImages(trip: TripInfo): TripInfo {
-  const destination = trip.destination || "travel destination";
   const hotels: TripHotel[] = (trip.hotels ?? []).map((hotel) => {
-    const seed = `${hotel.hotel_name} ${hotel.hotel_address} ${destination}`;
-
     return {
       ...hotel,
-      hotel_image_url: safeImage(hotel.hotel_image_url, seed, "hotel"),
+      hotel_image_url: hasImageAttribution(hotel.image_metadata)
+        ? safeImage(hotel.hotel_image_url, hotel.hotel_name, "hotel")
+        : "",
     };
   });
 
   const itinerary: TripDay[] = (trip.itinerary ?? []).map((day) => ({
     ...day,
     activities: (day.activities ?? []).map((activity) => {
-      const seed = `${activity.place_name} ${activity.place_details} ${destination}`;
-
       return {
         ...activity,
-        place_image_url: safeImage(activity.place_image_url, seed, "city"),
+        place_image_url: hasImageAttribution(activity.image_metadata)
+          ? safeImage(activity.place_image_url, activity.place_name, "city")
+          : "",
       };
     }),
   }));
@@ -340,12 +339,30 @@ export function transformTripToDisplay(trip: TripInfo): DisplayTrip {
         `${act.place_name} ${tripWithImages.destination}`,
         "city",
       ),
+      ...(act.image_metadata ? { imageAttribution: act.image_metadata } : {}),
       detail: act.place_details || "Explore at your own pace.",
       cost: act.ticket_pricing || "Free",
       duration: act.visit_duration_minutes
         ? `${act.visit_duration_minutes} min visit`
         : "Visit duration not specified",
       address: act.place_address || tripWithImages.destination,
+      openingWindow:
+        act.opening_time || act.closing_time
+          ? `${act.opening_time ?? "Opening time unavailable"}${act.closing_time ? `–${act.closing_time}` : ""}`
+          : "Opening hours unavailable",
+      travelTime:
+        act.time_travel_each_location ||
+        (act.travel_time_minutes !== undefined
+          ? `${act.travel_time_minutes} min estimated travel`
+          : undefined),
+      whyItFits: explanationForActivity({
+        interests: tripWithImages.interests ?? [],
+        name: act.place_name,
+        details: act.place_details,
+        previousDistanceKm: act.distance_from_previous_km,
+      }),
+      entityId: act.source_metadata?.entityId,
+      priceStatus: act.price_status,
       distanceKm: act.distance_from_previous_km,
       coordinates: act.geo_coordinates ?? undefined,
       routeGeometry:
@@ -408,22 +425,41 @@ export function transformTripToDisplay(trip: TripInfo): DisplayTrip {
     budget: tripWithImages.budget,
     group_size: tripWithImages.group_size,
     heroImage,
+    ...(allActivities.find((activity) =>
+      hasImageAttribution(activity.image_metadata),
+    )?.image_metadata
+      ? {
+          heroImageAttribution: allActivities.find((activity) =>
+            hasImageAttribution(activity.image_metadata),
+          )!.image_metadata,
+        }
+      : tripWithImages.hotels?.find((hotel) =>
+            hasImageAttribution(hotel.image_metadata),
+          )?.image_metadata
+        ? {
+            heroImageAttribution: tripWithImages.hotels.find((hotel) =>
+              hasImageAttribution(hotel.image_metadata),
+            )!.image_metadata,
+          }
+        : {}),
     totalActivities: allActivities.length,
     hotels: (tripWithImages.hotels ?? []).map((h) => ({
       name: h.hotel_name,
       address: h.hotel_address,
       price: h.price_per_night,
-      image: safeImage(
-        h.hotel_image_url,
-        `${h.hotel_name} ${h.hotel_address} ${tripWithImages.destination}`,
-        "hotel",
-      ),
-      rating: h.rating ?? 4.5,
+      image: hasImageAttribution(h.image_metadata)
+        ? safeImage(h.hotel_image_url, h.hotel_name, "hotel")
+        : "",
+      ...(hasImageAttribution(h.image_metadata)
+        ? { imageAttribution: h.image_metadata }
+        : {}),
+      rating: h.rating,
       description: h.description || `Well-rated stay in ${destCity}.`,
       recommendationScore: h.recommendation_score,
       sourceMetadata: h.source_metadata,
       amenities: h.amenities ?? [],
       recommendationReasons: h.recommendation_reasons ?? [],
+      priceStatus: h.price_status,
     })),
     restaurants: displayRestaurants(tripWithImages),
     days,
@@ -450,6 +486,13 @@ export function transformTripToDisplay(trip: TripInfo): DisplayTrip {
         ),
       }));
     })(),
+    estimatedTotal: formatCurrency(
+      Object.values(
+        tripWithImages.optimization?.budget_allocation ?? {},
+      ).reduce((sum, value) => sum + value, 0),
+      tripWithImages.budget,
+      tripWithImages.currency_code,
+    ),
     budgetTiers,
     topAttractions: allActivities.slice(0, 6).map((a) => a.place_name),
     insights: [

@@ -18,6 +18,7 @@ import {
   rankActivitiesForWeather,
   weatherPlanningGuidance,
 } from "@/lib/travel-data/weather-guidance";
+import { rankCommunityEvidence } from "@/lib/community/planner-candidates";
 
 export type AgentTaskResult = {
   runId: string;
@@ -35,6 +36,10 @@ export type AgentPlannerDependencies = {
     input: { query: string; destinationId: string; limit: number },
     ownerId: string | null,
     signal: AbortSignal,
+  ) => Promise<KnowledgeEvidence[]>;
+  retrieveCommunity?: (
+    destinationId: string,
+    interests: string[],
   ) => Promise<KnowledgeEvidence[]>;
   routing?: RoutingProvider;
   weather?: WeatherProvider;
@@ -60,6 +65,20 @@ function outputError(error: unknown) {
     (error instanceof Error &&
       /parse|structured.?output|schema/i.test(`${error.name} ${error.message}`))
   );
+}
+
+function parseOpeningWindow(content?: string) {
+  const match = content?.match(
+    /(?:^|\D)(\d{1,2}):([0-5]\d)\s*(?:to|[-–])\s*(\d{1,2}):([0-5]\d)(?:\D|$)/i,
+  );
+  if (!match) return undefined;
+  const startHour = Number(match[1]);
+  const endHour = Number(match[3]);
+  if (startHour > 23 || endHour > 23) return undefined;
+  return {
+    opening_time: `${String(startHour).padStart(2, "0")}:${match[2]}`,
+    closing_time: `${String(endHour).padStart(2, "0")}:${match[4]}`,
+  };
 }
 
 function failureFor(error: unknown): string {
@@ -261,6 +280,18 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         );
       });
       const assessment = assessPlannerEvidence(evidence);
+      let communityEvidence: KnowledgeEvidence[] = [];
+      try {
+        communityEvidence = rankCommunityEvidence(
+          (await dependencies.retrieveCommunity?.(
+            destination.id,
+            state.preferences.interests,
+          )) ?? [],
+          state.preferences.interests,
+        );
+      } catch {
+        communityEvidence = [];
+      }
       let weather = null;
       if (dependencies.weather && destination.coordinates) {
         try {
@@ -288,7 +319,7 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         }
       }
       return {
-        evidence: evidence.slice(0, 40),
+        evidence: [...evidence, ...communityEvidence].slice(0, 40),
         missingEvidence: assessment.reasons,
         missingFactTypes: assessment.missingFactTypes,
         weather,
@@ -342,6 +373,19 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
     const preferences = state.preferences;
     const plan = tripInfoSchema.parse({
       ...state.candidate,
+      hotels: state.candidate.hotels.map((hotel) => ({
+        ...hotel,
+        hotel_image_url: "",
+        image_metadata: undefined,
+      })),
+      itinerary: state.candidate.itinerary.map((day) => ({
+        ...day,
+        activities: day.activities.map((activity) => ({
+          ...activity,
+          place_image_url: "",
+          image_metadata: undefined,
+        })),
+      })),
       origin: preferences.origin,
       destination: preferences.destination,
       group_size: preferences.group_size,
@@ -360,7 +404,17 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         ? { travel_style: preferences.travel_style }
         : {}),
       ...(preferences.food_preferences
-        ? { cuisine_preferences: [preferences.food_preferences] }
+        ? {
+            cuisine_preferences: [preferences.food_preferences],
+            ...(/vegetarian|vegan|halal|kosher|gluten[- ]free|dairy[- ]free/i.test(
+              preferences.food_preferences,
+            )
+              ? { dietary_preferences: [preferences.food_preferences] }
+              : {}),
+          }
+        : {}),
+      ...(preferences.walking_tolerance
+        ? { walking_tolerance: preferences.walking_tolerance }
         : {}),
     });
     const generatedMetadata = {
@@ -407,6 +461,13 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         provider: best.sourceName,
         retrievedAt: best.retrievedAt,
         sourceRefs: [...new Set(matching.map((item) => item.sourceId))],
+        sourceUrls: [...new Set(matching.map((item) => item.sourceUrl))],
+        entityId: best.sourceDocumentId,
+        verificationStatus: best.verificationStatus as
+          | "VERIFIED"
+          | "PROVIDER_SOURCED"
+          | "COMMUNITY_VERIFIED"
+          | "CURATED",
         placeId: matching[0]?.sourceDocumentId,
         note: "Bound to retrieved destination evidence.",
       };
@@ -464,11 +525,36 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           "accommodation_rating",
           "accommodation_address",
         ]),
+        price_status: (() => {
+          const price = fact(hotel.hotel_name, "accommodation_price");
+          return !price
+            ? ("UNAVAILABLE" as const)
+            : price.verificationStatus === "VERIFIED"
+              ? ("VERIFIED" as const)
+              : price.verificationStatus === "PROVIDER_SOURCED"
+                ? ("DYNAMIC" as const)
+                : ("ESTIMATED" as const);
+        })(),
       })),
       ...(plan.restaurants
         ? {
             restaurants: plan.restaurants.map((restaurant) => ({
               ...restaurant,
+              ...(fact(restaurant.restaurant_name, "restaurant_address")
+                ? {
+                    address: fact(
+                      restaurant.restaurant_name,
+                      "restaurant_address",
+                    )!.content,
+                  }
+                : {}),
+              rating: undefined,
+              opening_time: undefined,
+              closing_time: undefined,
+              ...(parseOpeningWindow(
+                fact(restaurant.restaurant_name, "restaurant_opening_hours")
+                  ?.content,
+              ) ?? {}),
               ...(fact(restaurant.restaurant_name, "restaurant_cuisine")
                 ? {
                     cuisine: fact(
@@ -505,7 +591,22 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
                 "restaurant_price",
                 "restaurant_coordinates",
                 "restaurant_cuisine",
+                "restaurant_address",
+                "restaurant_opening_hours",
               ]),
+              price_status: (() => {
+                const priceFact = fact(
+                  restaurant.restaurant_name,
+                  "restaurant_price",
+                );
+                return !priceFact
+                  ? ("UNAVAILABLE" as const)
+                  : priceFact.verificationStatus === "VERIFIED"
+                    ? ("VERIFIED" as const)
+                    : priceFact.verificationStatus === "PROVIDER_SOURCED"
+                      ? ("DYNAMIC" as const)
+                      : ("ESTIMATED" as const);
+              })(),
             })),
           }
         : {}),
@@ -516,8 +617,13 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           const address = fact(activity.place_name, "place_address");
           const details = fact(activity.place_name, "place_details");
           const price = fact(activity.place_name, "place_ticket_price");
+          const opening = parseOpeningWindow(
+            fact(activity.place_name, "place_opening_hours")?.content,
+          );
           return {
             ...activity,
+            opening_time: opening?.opening_time,
+            closing_time: opening?.closing_time,
             ...(coordinate?.latitude !== undefined &&
             coordinate.longitude !== undefined
               ? {
@@ -540,6 +646,13 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
               "place_ticket_price",
               "place_opening_hours",
             ]),
+            price_status: !price
+              ? ("UNAVAILABLE" as const)
+              : price.verificationStatus === "VERIFIED"
+                ? ("VERIFIED" as const)
+                : price.verificationStatus === "PROVIDER_SOURCED"
+                  ? ("DYNAMIC" as const)
+                  : ("ESTIMATED" as const),
             travel_estimate_source: "ESTIMATED" as const,
           };
         }),

@@ -4,6 +4,7 @@ import { END, START, StateGraph } from "@langchain/langgraph";
 import { getServerEnvironment } from "@/lib/env";
 import { retrieveKnowledge } from "@/lib/rag/retrieve";
 import { prisma } from "@/lib/db";
+import { toPlannerDiscoveryEvidence } from "@/lib/community/planner-candidates";
 import { createAgentModelProvider } from "./model-provider";
 import { getTravelProviderAdapters } from "@/lib/travel-data/adapters";
 import { createPlannerNodes, type AgentPlannerDependencies } from "./nodes";
@@ -178,6 +179,37 @@ export async function runAgentTripPlanner(
       if (signal.aborted) throw new Error("AGENT_CANCELLED");
       const result = await retrieveKnowledge(retrievalInput, ownerId, signal);
       return result.evidence;
+    },
+    retrieveCommunity: async (destinationId, _interests) => {
+      const discoveries = await prisma.communityDiscovery.findMany({
+        where: {
+          destinationId,
+          moderationStatus: "APPROVED",
+          sensitiveLocation: false,
+          sourceCorroborated: true,
+          moderatedAt: { not: null },
+          sourceUrl: { not: null },
+          latitude: { not: null },
+          longitude: { not: null },
+          locationLabel: { not: null },
+        },
+        take: 30,
+        orderBy: { moderatedAt: "desc" },
+        include: { signals: { select: { type: true } } },
+      });
+      return discoveries
+        .map((item) =>
+          toPlannerDiscoveryEvidence({
+            ...item,
+            recommendationCount: item.signals.filter(
+              (signal) => signal.type === "RECOMMENDATION",
+            ).length,
+            visitReportedCount: item.signals.filter(
+              (signal) => signal.type === "VISIT_REPORTED",
+            ).length,
+          }),
+        )
+        .filter((item) => item !== null);
     },
     maxGraphSteps: environment.AI_AGENT_MAX_GRAPH_STEPS,
     signal: controller.signal,

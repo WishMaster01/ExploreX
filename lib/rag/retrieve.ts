@@ -56,6 +56,8 @@ export type KnowledgeEvidence = RankedKnowledgeDocument & {
   contentHash: string;
   version: number;
   retrievedAt: string;
+  latitude?: number;
+  longitude?: number;
 };
 
 function mapRows(rows: Row[], method: string) {
