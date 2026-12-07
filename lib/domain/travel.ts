@@ -137,9 +137,36 @@ export const routeLegSchema = z
     distanceMeters: z.number().finite().nonnegative().optional(),
     durationSeconds: z.number().finite().nonnegative().optional(),
     mode: z.enum(["walk", "drive", "transit", "rail", "flight", "other"]),
+    geometry: z.array(coordinatesSchema).max(10_000).optional(),
     source: sourceMetadataSchema,
   })
   .strict();
+
+export const normalizedRouteResultSchema = z
+  .object({
+    origin: coordinatesSchema,
+    destination: coordinatesSchema,
+    distanceMeters: z.number().finite().nonnegative().nullable(),
+    durationSeconds: z.number().finite().nonnegative().nullable(),
+    mode: z.enum(["walk", "drive", "transit", "rail", "flight", "other"]),
+    geometry: z.array(coordinatesSchema).max(10_000),
+    provider: z.string().trim().min(1).max(120),
+    fetchedAt: z.string().datetime({ offset: true }).nullable(),
+    status: z.enum(["available", "unavailable"]),
+    reason: z.string().trim().max(500).optional(),
+  })
+  .strict()
+  .superRefine((route, context) => {
+    if (
+      route.status === "available" &&
+      (route.distanceMeters === null || route.durationSeconds === null)
+    )
+      context.addIssue({
+        code: "custom",
+        path: ["distanceMeters"],
+        message: "Available routes require road distance and duration",
+      });
+  });
 
 export const weatherObservationSchema = z
   .object({
@@ -148,6 +175,24 @@ export const weatherObservationSchema = z
     timeZone: z.string().trim().min(1).max(80),
     temperatureCelsius: z.number().finite(),
     conditionCode: z.string().trim().min(1).max(40),
+    precipitationMm: z.number().finite().nonnegative().optional(),
+    windSpeedKmh: z.number().finite().nonnegative().optional(),
+    forecast: z
+      .array(
+        z
+          .object({
+            timestamp: z.string().date(),
+            temperatureMinCelsius: z.number().finite(),
+            temperatureMaxCelsius: z.number().finite(),
+            precipitationMm: z.number().finite().nonnegative(),
+            precipitationProbability: z.number().min(0).max(100),
+            conditionCode: z.string().trim().min(1).max(40),
+            windSpeedMaxKmh: z.number().finite().nonnegative(),
+          })
+          .strict(),
+      )
+      .max(16)
+      .optional(),
     source: sourceMetadataSchema,
   })
   .strict();
@@ -214,6 +259,7 @@ export type Experience = z.infer<typeof experienceSchema>;
 export type Restaurant = z.infer<typeof restaurantSchema>;
 export type Hotel = z.infer<typeof hotelSchema>;
 export type RouteLeg = z.infer<typeof routeLegSchema>;
+export type NormalizedRouteResult = z.infer<typeof normalizedRouteResultSchema>;
 export type WeatherObservation = z.infer<typeof weatherObservationSchema>;
 export type TravelGuide = z.infer<typeof travelGuideSchema>;
 export type Discovery = z.infer<typeof discoverySchema>;

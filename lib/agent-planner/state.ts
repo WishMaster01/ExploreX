@@ -7,6 +7,7 @@ import type {
 } from "./schemas";
 import type { AgentModelMetrics } from "./model-provider";
 import type { ValidTripInfo } from "@/lib/domain/schemas";
+import type { WeatherObservation } from "@/lib/domain/travel";
 
 export type PlannerValidation = {
   passed: boolean;
@@ -28,6 +29,7 @@ export const agentPlannerState = Annotation.Root({
   evidence: Annotation<PlannerEvidence[]>(),
   missingEvidence: Annotation<string[]>(),
   missingFactTypes: Annotation<string[]>(),
+  weather: Annotation<WeatherObservation | null>(),
   candidateAttempt: Annotation<number>(),
   candidate: Annotation<ValidTripInfo | undefined>(),
   plan: Annotation<ValidTripInfo | undefined>(),

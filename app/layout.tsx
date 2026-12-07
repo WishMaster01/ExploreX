@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "maplibre-gl/dist/maplibre-gl.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import Provider from "./provider";
 import { getPublicSiteUrl } from "@/lib/site-url";

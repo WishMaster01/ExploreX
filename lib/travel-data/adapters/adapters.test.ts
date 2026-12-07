@@ -119,29 +119,55 @@ describe("Google Maps provider adapters", () => {
     );
   });
 
-  it("returns provider road distance and duration without estimating either", async () => {
+  it("returns normalized provider road distance and duration without estimating either", async () => {
     const adapter = new GoogleMapsTravelAdapter(
       "key",
-      vi
-        .fn()
-        .mockResolvedValue(
-          jsonResponse({
-            routes: [{ distanceMeters: 12_345, duration: "1200s" }],
-          }),
-        ),
+      vi.fn().mockResolvedValue(
+        jsonResponse({
+          routes: [{ distanceMeters: 12_345, duration: "1200s" }],
+        }),
+      ),
     );
     const result = await adapter.getRoute({
       origin: { latitude: 26.9, longitude: 75.8 },
       destination: { latitude: 26.91, longitude: 75.81 },
       mode: "drive",
     });
-    expect(result.items).toMatchObject({
+    expect(result).toMatchObject({
+      status: "available",
       distanceMeters: 12_345,
       durationSeconds: 1_200,
       mode: "drive",
-      source: { status: "PROVIDER_SOURCED", provider: "google_maps_platform" },
+      provider: "google_maps_platform",
+      geometry: [],
     });
-    expect(result.items?.source.note).toBeUndefined();
+    expect(result.fetchedAt).toBeTruthy();
+  });
+
+  it("decodes Google route geometry into normalized coordinates", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({
+        routes: [
+          {
+            distanceMeters: 2_000,
+            duration: "300s",
+            polyline: { encodedPolyline: "_p~iF~ps|U_ulLnnqC_mqNvxq`@" },
+          },
+        ],
+      }),
+    );
+    const result = await new GoogleMapsTravelAdapter("key", fetcher).getRoute({
+      origin: { latitude: 38.5, longitude: -120.2 },
+      destination: { latitude: 40.7, longitude: -120.95 },
+      mode: "drive",
+    });
+    expect(result.geometry).toHaveLength(3);
+    expect(result.geometry[0]).toEqual({ latitude: 38.5, longitude: -120.2 });
+    expect(
+      new Headers((fetcher.mock.calls[0]?.[1] as RequestInit).headers).get(
+        "X-Goog-FieldMask",
+      ),
+    ).toContain("routes.polyline.encodedPolyline");
   });
 
   it("maps invalid credentials and provider quotas to typed errors without leaking keys", async () => {
@@ -230,6 +256,46 @@ describe("Open-Meteo and Frankfurter adapters", () => {
     );
   });
 
+  it("normalizes dated forecasts with rain probability, wind, and provider freshness", async () => {
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({
+        current: {
+          time: 1_798_663_200,
+          temperature_2m: 30,
+          weather_code: 3,
+          precipitation: 0.2,
+          wind_speed_10m: 8,
+        },
+        daily: {
+          time: [
+            Date.parse("2026-12-07T00:00:00+05:30") / 1_000,
+            Date.parse("2026-12-08T00:00:00+05:30") / 1_000,
+          ],
+          temperature_2m_min: [18, 19],
+          temperature_2m_max: [32, 34],
+          precipitation_sum: [0, 4.5],
+          precipitation_probability_max: [0, 70],
+          weather_code: [1, 61],
+          wind_speed_10m_max: [12, 16],
+        },
+        timezone: "Asia/Kolkata",
+      }),
+    );
+    const result = await new OpenMeteoWeatherAdapter({}, fetcher).getWeather({
+      coordinates: { latitude: 26.9, longitude: 75.8 },
+      forecastDays: 2,
+    });
+    expect(result.items?.forecast).toMatchObject([
+      {
+        timestamp: "2026-12-07",
+        precipitationProbability: 0,
+        conditionCode: "1",
+      },
+      { timestamp: "2026-12-08", precipitationMm: 4.5, windSpeedMaxKmh: 16 },
+    ]);
+    expect(result.items?.source.retrievedAt).toBeTruthy();
+  });
+
   it("uses the paid Open-Meteo endpoint and keeps the subscription key server-side", async () => {
     const fetcher = vi.fn().mockResolvedValue(
       jsonResponse({
@@ -257,16 +323,14 @@ describe("Open-Meteo and Frankfurter adapters", () => {
   });
 
   it("normalizes a reference currency rate and labels it as non-transactional", async () => {
-    const fetcher = vi
-      .fn()
-      .mockResolvedValue(
-        jsonResponse({
-          date: "2026-11-03",
-          base: "USD",
-          quote: "INR",
-          rate: 88.5,
-        }),
-      );
+    const fetcher = vi.fn().mockResolvedValue(
+      jsonResponse({
+        date: "2026-11-03",
+        base: "USD",
+        quote: "INR",
+        rate: 88.5,
+      }),
+    );
     const result = await new FrankfurterCurrencyAdapter(fetcher).getRate({
       baseCurrency: "usd",
       quoteCurrency: "inr",
@@ -325,6 +389,13 @@ describe("provider composition", () => {
           origin: { latitude: 26.9, longitude: 75.8 },
           destination: { latitude: 26.91, longitude: 75.81 },
           mode: "drive",
+        })
+      ).status,
+    ).toBe("unavailable");
+    expect(
+      (
+        await providers.weather.getWeather({
+          coordinates: { latitude: 26.9, longitude: 75.8 },
         })
       ).items,
     ).toBeNull();

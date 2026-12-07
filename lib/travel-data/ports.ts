@@ -7,6 +7,7 @@ import type {
   Place,
   Restaurant,
   RouteLeg,
+  NormalizedRouteResult,
   SourceMetadata,
   TravelGuide,
   WeatherObservation,
@@ -46,6 +47,9 @@ export type WeatherInput = {
   coordinates: Coordinates;
   timeZone?: string;
   at?: string;
+  forecastDays?: number;
+  startDate?: string;
+  endDate?: string;
 };
 
 export type AccommodationSearchInput = PlaceSearchInput & {
@@ -85,7 +89,7 @@ export interface GeocodingProvider {
 }
 
 export interface RoutingProvider {
-  getRoute(input: RouteInput): Promise<ProviderResult<RouteLeg | null>>;
+  getRoute(input: RouteInput): Promise<NormalizedRouteResult>;
 }
 
 export interface WeatherProvider {

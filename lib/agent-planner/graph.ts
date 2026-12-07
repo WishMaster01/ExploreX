@@ -5,6 +5,7 @@ import { getServerEnvironment } from "@/lib/env";
 import { retrieveKnowledge } from "@/lib/rag/retrieve";
 import { prisma } from "@/lib/db";
 import { createAgentModelProvider } from "./model-provider";
+import { getTravelProviderAdapters } from "@/lib/travel-data/adapters";
 import { createPlannerNodes, type AgentPlannerDependencies } from "./nodes";
 import { agentPlannerState, type AgentPlannerState } from "./state";
 import {
@@ -100,6 +101,7 @@ export async function executeAgentPlannerGraph(input: {
     evidence: [],
     missingEvidence: [],
     missingFactTypes: [],
+    weather: null,
     candidateAttempt: 0,
     candidate: undefined,
     plan: undefined,
@@ -167,8 +169,11 @@ export async function runAgentTripPlanner(
     controller.signal.addEventListener("abort", onAbort, { once: true });
   });
   const taskAttempts = new Map<string, number>();
+  const travelProviders = getTravelProviderAdapters();
   const dependencies: AgentPlannerDependencies = {
     model: createAgentModelProvider(),
+    routing: travelProviders.routing,
+    weather: travelProviders.weather,
     retrieve: async (retrievalInput, ownerId, signal) => {
       if (signal.aborted) throw new Error("AGENT_CANCELLED");
       const result = await retrieveKnowledge(retrievalInput, ownerId, signal);
@@ -252,6 +257,7 @@ export async function runAgentTripPlanner(
       warnings: [],
       missingEvidence: [],
       missingFactTypes: [],
+      weather: null,
       evidenceFailure: null,
       validation: { passed: false, errors: [], warnings: [] },
       estimates: null,

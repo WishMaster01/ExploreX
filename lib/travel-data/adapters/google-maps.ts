@@ -3,11 +3,15 @@ import { z } from "zod";
 import { DomainError } from "@/lib/domain/errors";
 import {
   coordinatesSchema,
+  normalizedRouteResultSchema,
   placeSchema,
-  routeLegSchema,
 } from "@/lib/domain/travel";
 import type { SourceMetadata } from "@/lib/domain/travel";
-import type { Destination, Place, RouteLeg } from "@/lib/domain/travel";
+import type {
+  Destination,
+  NormalizedRouteResult,
+  Place,
+} from "@/lib/domain/travel";
 import type {
   GeocodeInput,
   GeocodingProvider,
@@ -60,9 +64,41 @@ const googleRoutesResponseSchema = z.object({
     z.object({
       distanceMeters: z.number().finite().nonnegative(),
       duration: z.string().regex(/^\d+(?:\.\d+)?s$/),
+      polyline: z
+        .object({ encodedPolyline: z.string().max(200_000) })
+        .optional(),
     }),
   ),
 });
+
+function decodePolyline(encoded: string) {
+  const coordinates: Array<{ latitude: number; longitude: number }> = [];
+  let index = 0;
+  let latitude = 0;
+  let longitude = 0;
+  while (index < encoded.length) {
+    let result = 0;
+    let shift = 0;
+    let byte: number;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index <= encoded.length);
+    latitude += result & 1 ? ~(result >> 1) : result >> 1;
+
+    result = 0;
+    shift = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20 && index <= encoded.length);
+    longitude += result & 1 ? ~(result >> 1) : result >> 1;
+    coordinates.push({ latitude: latitude / 1e5, longitude: longitude / 1e5 });
+  }
+  return z.array(coordinatesSchema).max(10_000).parse(coordinates);
+}
 
 function source(
   provider: string,
@@ -219,7 +255,7 @@ export class GoogleMapsTravelAdapter
     return { items, source: source(this.name, retrievedAt) };
   }
 
-  async getRoute(input: RouteInput): Promise<ProviderResult<RouteLeg | null>> {
+  async getRoute(input: RouteInput): Promise<NormalizedRouteResult> {
     let travelMode: "DRIVE" | "WALK" | "TRANSIT";
     switch (input.mode) {
       case "drive":
@@ -246,7 +282,8 @@ export class GoogleMapsTravelAdapter
         headers: {
           "Content-Type": "application/json",
           "X-Goog-Api-Key": this.apiKey,
-          "X-Goog-FieldMask": "routes.distanceMeters,routes.duration",
+          "X-Goog-FieldMask":
+            "routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline",
         },
         body: JSON.stringify({
           origin: {
@@ -278,21 +315,31 @@ export class GoogleMapsTravelAdapter
     const response = parseProviderResponse(googleRoutesResponseSchema, raw);
     const route = response.routes[0];
     if (!route)
-      return {
-        items: null,
-        source: source(this.name, retrievedAt, {
-          note: "No route was returned for this pair and mode.",
-        }),
-      };
+      return normalizedRouteResultSchema.parse({
+        origin: input.origin,
+        destination: input.destination,
+        distanceMeters: null,
+        durationSeconds: null,
+        mode: input.mode,
+        geometry: [],
+        provider: this.name,
+        fetchedAt: retrievedAt,
+        status: "unavailable",
+        reason: "No route was returned for this pair and mode.",
+      });
     const durationSeconds = Number(route.duration.slice(0, -1));
-    const items = parseProviderResponse(routeLegSchema, {
+    return parseProviderResponse(normalizedRouteResultSchema, {
       origin: input.origin,
       destination: input.destination,
       distanceMeters: route.distanceMeters,
       durationSeconds,
       mode: input.mode,
-      source: source(this.name, retrievedAt),
+      geometry: route.polyline?.encodedPolyline
+        ? decodePolyline(route.polyline.encodedPolyline)
+        : [],
+      provider: this.name,
+      fetchedAt: retrievedAt,
+      status: "available",
     });
-    return { items, source: source(this.name, retrievedAt) };
   }
 }

@@ -19,6 +19,8 @@ export type TimelineSegment = {
   duration: string;
   address: string;
   coordinates?: { latitude: number; longitude: number };
+  routeGeometry?: { latitude: number; longitude: number }[];
+  routeStatus?: "PROVIDER_ROUTE" | "FALLBACK" | "UNAVAILABLE";
   distanceKm?: number;
   sourceMetadata?: TravelSourceMetadata;
 };
@@ -56,6 +58,8 @@ export type MapMarker = {
   type: "hotel" | "activity" | "food";
   coordinates: { latitude: number; longitude: number };
   day?: number;
+  trustLevel: "VERIFIED" | "PROVIDER_SOURCED";
+  sourceRefs: string[];
 };
 
 export type BudgetTier = {

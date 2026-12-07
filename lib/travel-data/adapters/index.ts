@@ -53,13 +53,19 @@ const unavailableGeocoding: GeocodingProvider = {
   },
 };
 const unavailableRouting: RoutingProvider = {
-  async getRoute(): Promise<ProviderResult<null>> {
+  async getRoute(input) {
     return {
-      items: null,
-      source: unavailableSource(
-        "unconfigured",
-        "Route provider is not configured; no duration or road distance is available.",
-      ),
+      origin: input.origin,
+      destination: input.destination,
+      distanceMeters: null,
+      durationSeconds: null,
+      mode: input.mode,
+      geometry: [],
+      provider: "unconfigured",
+      fetchedAt: null,
+      status: "unavailable",
+      reason:
+        "Route provider is not configured; use validated Haversine fallback.",
     };
   },
 };

@@ -189,6 +189,7 @@ export function makePlannerState(
     evidence: [],
     missingEvidence: [],
     missingFactTypes: [],
+    weather: null,
     candidateAttempt: 0,
     candidate: undefined,
     plan: undefined,

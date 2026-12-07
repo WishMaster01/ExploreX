@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { chatHistorySchema, tripInfoSchema } from "@/lib/ai-schemas";
+import { weatherObservationSchema } from "@/lib/domain/travel";
 
 export const AGENT_PLANNER_SCHEMA_VERSION = "1.0" as const;
 export const AGENT_PLANNER_WORKFLOW_VERSION = "trip-planner-1.0.0" as const;
@@ -99,6 +100,7 @@ export const agentPlannerResponseSchema = z
     warnings: z.array(z.string().max(240)).max(20),
     missingEvidence: z.array(z.string().max(240)).max(20),
     missingFactTypes: z.array(z.string().max(100)).max(40),
+    weather: weatherObservationSchema.nullable(),
     evidenceFailure: z
       .object({
         code: z.literal("INSUFFICIENT_EVIDENCE"),

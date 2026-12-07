@@ -230,15 +230,26 @@ function displayRestaurants(trip: TripInfo): DisplayRestaurant[] {
   }));
 }
 
-function buildMapMarkers(trip: TripInfo): MapMarker[] {
+export function buildMapMarkers(trip: TripInfo): MapMarker[] {
   const markers: MapMarker[] = [];
+  const trustedLocation = (
+    metadata: TripHotel["source_metadata"],
+  ): metadata is NonNullable<TripHotel["source_metadata"]> & {
+    trustLevel: "VERIFIED" | "PROVIDER_SOURCED";
+    sourceRefs: string[];
+  } =>
+    (metadata?.trustLevel === "VERIFIED" ||
+      metadata?.trustLevel === "PROVIDER_SOURCED") &&
+    Boolean(metadata.sourceRefs?.length);
   trip.hotels?.slice(0, 1).forEach((hotel) => {
     const coordinates = hotel.geo_coordinates;
-    if (!coordinates) return;
+    if (!coordinates || !trustedLocation(hotel.source_metadata)) return;
     markers.push({
       label: hotel.hotel_name,
       type: "hotel",
       coordinates,
+      trustLevel: hotel.source_metadata.trustLevel,
+      sourceRefs: hotel.source_metadata.sourceRefs,
     });
   });
 
@@ -248,21 +259,29 @@ function buildMapMarkers(trip: TripInfo): MapMarker[] {
     ) ?? [];
   allActivities.slice(0, 20).forEach(({ activity, day }) => {
     const coordinates = activity.geo_coordinates;
-    if (!coordinates) return;
+    if (!coordinates || !trustedLocation(activity.source_metadata)) return;
     markers.push({
       label: activity.place_name,
       type: isFoodRelated(activity) ? "food" : "activity",
       coordinates,
       day,
+      trustLevel: activity.source_metadata.trustLevel,
+      sourceRefs: activity.source_metadata.sourceRefs,
     });
   });
 
   trip.restaurants?.slice(0, 10).forEach((restaurant) => {
-    if (!restaurant.geo_coordinates) return;
+    if (
+      !restaurant.geo_coordinates ||
+      !trustedLocation(restaurant.source_metadata)
+    )
+      return;
     markers.push({
       label: restaurant.restaurant_name,
       type: "food",
       coordinates: restaurant.geo_coordinates,
+      trustLevel: restaurant.source_metadata.trustLevel,
+      sourceRefs: restaurant.source_metadata.sourceRefs,
     });
   });
 
@@ -329,6 +348,9 @@ export function transformTripToDisplay(trip: TripInfo): DisplayTrip {
       address: act.place_address || tripWithImages.destination,
       distanceKm: act.distance_from_previous_km,
       coordinates: act.geo_coordinates ?? undefined,
+      routeGeometry:
+        act.route_status === "PROVIDER_ROUTE" ? act.route_geometry : undefined,
+      routeStatus: act.route_status,
       sourceMetadata: act.source_metadata,
     }));
 

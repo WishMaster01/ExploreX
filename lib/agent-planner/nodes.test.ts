@@ -190,6 +190,41 @@ describe("agent planner nodes", () => {
     expect(result.plan?.optimization?.budget_activity_cost).not.toBe(999999);
   });
 
+  it("passes normalized road metrics to the optimizer and retains provider geometry", async () => {
+    const route = {
+      origin: { latitude: 26.9, longitude: 75.8 },
+      destination: { latitude: 26.91, longitude: 75.81 },
+      distanceMeters: 4_200,
+      durationSeconds: 780,
+      mode: "drive" as const,
+      geometry: [
+        { latitude: 26.9, longitude: 75.8 },
+        { latitude: 26.91, longitude: 75.81 },
+      ],
+      provider: "google_maps_platform",
+      fetchedAt: new Date().toISOString(),
+      status: "available" as const,
+    };
+    const getRoute = vi.fn(async () => route);
+    const node = createPlannerNodes({
+      ...dependencies(),
+      routing: { getRoute },
+    }).optimization;
+    const result = await node(makePlannerState({ plan: testPlan }));
+    expect(getRoute).toHaveBeenCalledWith({
+      origin: { latitude: 26.9, longitude: 75.8 },
+      destination: { latitude: 26.91, longitude: 75.81 },
+      mode: "drive",
+    });
+    expect(result.plan?.itinerary[0]?.activities[0]).toMatchObject({
+      distance_from_previous_km: 4.2,
+      travel_time_minutes: 13,
+      route_status: "PROVIDER_ROUTE",
+      route_provider: "google_maps_platform",
+      route_geometry: route.geometry,
+    });
+  });
+
   it("rejects place names that are absent from retrieved evidence", async () => {
     const unsupported = {
       ...testPlan,

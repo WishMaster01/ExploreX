@@ -229,6 +229,13 @@ function buildDestinationDocuments(
         `Description: ${place.description}`,
       ].join(". ");
       addPlaceFact("details", detailSource, "place_details", description);
+      if (place.indoorOutdoor && place.indoorOutdoor !== "unknown")
+        addPlaceFact(
+          "environment",
+          detailSource,
+          "place_environment",
+          `Indoor/outdoor setting for ${place.name}: ${place.indoorOutdoor}.`,
+        );
     }
     const coordinateSource = linkedSources.find(
       (source) =>
@@ -339,6 +346,8 @@ export const supportedKnowledgeDestinations = destinationCatalog.map(
   (destination) => ({
     id: destination.id,
     name: destination.name,
+    coordinates: destination.coordinates,
+    timeZone: destination.timeZone,
     aliases: [
       ...new Set(
         [

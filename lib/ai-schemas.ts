@@ -140,6 +140,12 @@ export const tripActivitySchema = z
     scheduled_start: z.string().optional(),
     scheduled_end: z.string().optional(),
     distance_from_previous_km: z.number().min(0).optional(),
+    route_geometry: z.array(coordinateSchema).max(10_000).optional(),
+    route_status: z
+      .enum(["PROVIDER_ROUTE", "FALLBACK", "UNAVAILABLE"])
+      .optional(),
+    route_provider: z.string().max(120).optional(),
+    route_fetched_at: z.string().datetime().nullable().optional(),
     travel_estimate_source: z
       .enum([
         "VERIFIED",

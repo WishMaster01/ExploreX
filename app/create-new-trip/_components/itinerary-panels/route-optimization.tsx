@@ -15,10 +15,9 @@ import {
 } from "lucide-react";
 import { fadeUp, PanelTitle, MapMetric } from "./panel-primitives";
 import { GlassPanel } from "@/components/travel/TravelUI";
-import {
-  googleMapsDirectionsUrl,
-  googleMapsPlaceSearchUrl,
-} from "@/lib/travel-data/maps";
+import { googleMapsDirectionsUrl } from "@/lib/travel-data/maps";
+import { InteractiveItineraryMap } from "../InteractiveItineraryMap";
+import { providerRouteLines } from "@/lib/travel-data/map-data";
 
 export function RouteOptimizationPanel({ trip }: { trip: DisplayTrip }) {
   const [selectedDay, setSelectedDay] = useState("all");
@@ -48,7 +47,21 @@ export function RouteOptimizationPanel({ trip }: { trip: DisplayTrip }) {
       (stop) => `${stop.coordinates.latitude},${stop.coordinates.longitude}`,
     ),
   );
-  const selectedLocation = `${activeMarker?.coordinates.latitude},${activeMarker?.coordinates.longitude}`;
+  const routeLines = useMemo(
+    () =>
+      providerRouteLines(trip.days).filter(
+        (line) => selectedDay === "all" || line.day === Number(selectedDay),
+      ),
+    [trip.days, selectedDay],
+  );
+  const providerRouteAvailable = trip.days
+    .filter((day) => selectedDay === "all" || day.day === Number(selectedDay))
+    .some((day) =>
+      day.segments.some((segment) => segment.routeStatus === "PROVIDER_ROUTE"),
+    );
+  const selectedId = activeMarker
+    ? `${activeMarker.type}-${activeMarker.day ?? "stay"}-${activeMarker.label}`
+    : null;
 
   const iconFor = (type: MapMarker["type"]) => {
     if (type === "hotel") return <Hotel className="size-4" />;
@@ -118,14 +131,22 @@ export function RouteOptimizationPanel({ trip }: { trip: DisplayTrip }) {
               ))}
             </div>
 
-            {activeMarker && mapVisible ? (
-              <iframe
-                title={`Map location for ${activeMarker.label}`}
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-                className="mt-4 h-64 w-full rounded-xl border border-slate-200 sm:h-80"
-                src={`${googleMapsPlaceSearchUrl(selectedLocation)}&output=embed`}
-              />
+            {mapVisible ? (
+              <div className="mt-4">
+                <InteractiveItineraryMap
+                  markers={markers}
+                  routes={routeLines}
+                  selectedId={selectedId}
+                  onSelect={(id) => {
+                    const marker = markers.find(
+                      (item) =>
+                        `${item.type}-${item.day ?? "stay"}-${item.label}` ===
+                        id,
+                    );
+                    setSelectedMarker(marker ?? null);
+                  }}
+                />
+              </div>
             ) : (
               <button
                 type="button"
@@ -149,10 +170,10 @@ export function RouteOptimizationPanel({ trip }: { trip: DisplayTrip }) {
               </a>
             )}
             <p className="mt-2 text-xs text-slate-500">
-              Pins and route stops use coordinates supplied with this itinerary.
-              Planner supplied coordinates are estimates, not verified
-              addresses; confirm the location before navigating. Turn-by-turn
-              routing opens in Google Maps.
+              Only coordinates with verified or provider-sourced provenance
+              appear as markers. Road polylines appear only when supplied by the
+              route provider; fallback estimates are never drawn as roads.
+              Turn-by-turn routing opens in Google Maps.
             </p>
           </>
         )}
@@ -192,6 +213,12 @@ export function RouteOptimizationPanel({ trip }: { trip: DisplayTrip }) {
                 ? "Distance is unavailable because the itinerary has no usable route coordinates."
                 : "Straight-line estimates only; these are not driving, walking, or transit directions."}
         </p>
+        {!providerRouteAvailable && (
+          <p role="status" className="mt-2 text-xs text-amber-800">
+            Route unavailable. Straight-line fallback distances are not driving
+            times.
+          </p>
+        )}
         {(trip.constraintViolations.length > 0 || trip.warnings.length > 0) && (
           <div className="mt-3 space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-950">
             {trip.constraintViolations.length > 0 && (

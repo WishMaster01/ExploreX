@@ -15,14 +15,41 @@ import {
   providerTimestamp,
 } from "./http";
 
-const responseSchema = z.object({
-  current: z.object({
-    time: z.number().finite().positive(),
-    temperature_2m: z.number().finite(),
-    weather_code: z.number().int().min(0).max(99),
-  }),
-  timezone: z.string().trim().min(1).max(80),
-});
+const responseSchema = z
+  .object({
+    current: z.object({
+      time: z.number().finite().positive(),
+      temperature_2m: z.number().finite(),
+      weather_code: z.number().int().min(0).max(99),
+      precipitation: z.number().finite().nonnegative().optional(),
+      wind_speed_10m: z.number().finite().nonnegative().optional(),
+    }),
+    daily: z
+      .object({
+        time: z.array(z.number().finite().positive()).max(16),
+        temperature_2m_min: z.array(z.number().finite()).max(16),
+        temperature_2m_max: z.array(z.number().finite()).max(16),
+        precipitation_sum: z.array(z.number().finite().nonnegative()).max(16),
+        precipitation_probability_max: z
+          .array(z.number().min(0).max(100))
+          .max(16),
+        weather_code: z.array(z.number().int().min(0).max(99)).max(16),
+        wind_speed_10m_max: z.array(z.number().finite().nonnegative()).max(16),
+      })
+      .optional(),
+    timezone: z.string().trim().min(1).max(80),
+  })
+  .superRefine((response, context) => {
+    if (!response.daily) return;
+    const expectedLength = response.daily.time.length;
+    for (const [key, values] of Object.entries(response.daily))
+      if (values.length !== expectedLength)
+        context.addIssue({
+          code: "custom",
+          path: ["daily", key],
+          message: "Forecast arrays must have matching lengths",
+        });
+  });
 
 export class OpenMeteoWeatherAdapter implements WeatherProvider {
   readonly name = "open_meteo";
@@ -39,23 +66,37 @@ export class OpenMeteoWeatherAdapter implements WeatherProvider {
   async getWeather(
     input: WeatherInput,
   ): Promise<ProviderResult<WeatherObservation | null>> {
-    if (input.at)
+    if (
+      input.forecastDays !== undefined &&
+      (!Number.isInteger(input.forecastDays) ||
+        input.forecastDays < 1 ||
+        input.forecastDays > 16)
+    )
       throw new DomainError(
         "VALIDATION_ERROR",
-        "Open-Meteo adapter currently supports current observations only",
+        "Forecast days must be between 1 and 16",
       );
     const url = new URL(
       this.options.customerEndpoint
         ? "https://customer-api.open-meteo.com/v1/forecast"
         : "https://api.open-meteo.com/v1/forecast",
     );
-    url.search = new URLSearchParams({
+    const params = new URLSearchParams({
       latitude: String(input.coordinates.latitude),
       longitude: String(input.coordinates.longitude),
-      current: "temperature_2m,weather_code",
+      current: "temperature_2m,weather_code,precipitation,wind_speed_10m",
+      daily:
+        "temperature_2m_min,temperature_2m_max,precipitation_sum,precipitation_probability_max,weather_code,wind_speed_10m_max",
+      forecast_days: String(input.forecastDays ?? 7),
       timezone: input.timeZone ?? "auto",
       timeformat: "unixtime",
-    }).toString();
+    });
+    if (input.startDate && input.endDate) {
+      params.set("start_date", input.startDate);
+      params.set("end_date", input.endDate);
+      params.delete("forecast_days");
+    }
+    url.search = params.toString();
     if (this.options.apiKey)
       url.searchParams.set("apikey", this.options.apiKey);
 
@@ -73,6 +114,31 @@ export class OpenMeteoWeatherAdapter implements WeatherProvider {
       timeZone: response.timezone,
       temperatureCelsius: response.current.temperature_2m,
       conditionCode: String(response.current.weather_code),
+      ...(response.current.precipitation !== undefined
+        ? { precipitationMm: response.current.precipitation }
+        : {}),
+      ...(response.current.wind_speed_10m !== undefined
+        ? { windSpeedKmh: response.current.wind_speed_10m }
+        : {}),
+      ...(response.daily
+        ? {
+            forecast: response.daily.time.map((timestamp, index) => ({
+              timestamp: new Intl.DateTimeFormat("en-CA", {
+                timeZone: response.timezone,
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+              }).format(new Date(timestamp * 1_000)),
+              temperatureMinCelsius: response.daily!.temperature_2m_min[index]!,
+              temperatureMaxCelsius: response.daily!.temperature_2m_max[index]!,
+              precipitationMm: response.daily!.precipitation_sum[index]!,
+              precipitationProbability:
+                response.daily!.precipitation_probability_max[index]!,
+              conditionCode: String(response.daily!.weather_code[index]),
+              windSpeedMaxKmh: response.daily!.wind_speed_10m_max[index]!,
+            })),
+          }
+        : {}),
       source: {
         status: "PROVIDER_SOURCED",
         provider: this.name,
