@@ -94,6 +94,7 @@ async function queryRows(
     scoreExpression = `ts_rank_cd(c."searchVector", websearch_to_tsquery('simple',$1))`;
     orderExpression = `c."searchVector" @@ websearch_to_tsquery('simple',$1) DESC, ${scoreExpression} DESC`;
   }
+  const databaseStarted = performance.now();
   const result = await getPool().query<Row>(
     `SELECT c.id,c."documentId",d."sourceDocumentId",d."contentHash",d.version,d.title,c.content,d."destinationId",d."categoryIds",d."factTypes",
       d."verificationStatus",d."sourceUrl",d.attribution,d.license,d."storagePolicy",
@@ -105,6 +106,11 @@ async function queryRows(
      ORDER BY ${orderExpression} LIMIT $${limitIndex}`,
     values,
   );
+  serverLogger.info("rag.database.query", {
+    mode,
+    latencyMs: Math.max(0, Math.round(performance.now() - databaseStarted)),
+    resultCount: result.rows.length,
+  });
   const mapped = mapRows(result.rows, mode);
   return mode === "keyword"
     ? rankBm25(input.query, mapped).map((item) => ({

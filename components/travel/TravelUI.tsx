@@ -479,6 +479,17 @@ export function TravelFooter() {
         </div>
 
         <div className="mt-14 flex flex-col items-center gap-3 border-t border-white/10 pt-7 text-center">
+          <nav
+            aria-label="Legal information"
+            className="flex gap-5 text-xs text-slate-400"
+          >
+            <Link href="/privacy" className="underline">
+              Privacy
+            </Link>
+            <Link href="/terms" className="underline">
+              Terms
+            </Link>
+          </nav>
           <p className="text-xs tracking-wide text-slate-500">
             &copy; {new Date().getFullYear()} ExploreX. AI suggestions and venue
             details may be estimates; verify time-sensitive information before

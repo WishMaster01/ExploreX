@@ -19,6 +19,7 @@ import {
   weatherPlanningGuidance,
 } from "@/lib/travel-data/weather-guidance";
 import { rankCommunityEvidence } from "@/lib/community/planner-candidates";
+import { serverLogger } from "@/lib/observability/server-logger";
 
 export type AgentTaskResult = {
   runId: string;
@@ -145,6 +146,20 @@ function wrapped(
           ...(metrics ? { metrics } : {}),
         }),
       ).catch(() => undefined);
+    if (metrics)
+      serverLogger.info("planner.phase.measurement", {
+        runId: state.runId,
+        phase: "llm_generation",
+        taskName: name,
+        latencyMs: metrics.latencyMs,
+      });
+    if (failureCode)
+      serverLogger.warn("planner.phase.failed", {
+        runId: state.runId,
+        phase: name,
+        failureCode,
+        latencyMs,
+      });
     const next: Partial<AgentPlannerState> = {
       ...update,
       taskAttempts,
@@ -728,6 +743,7 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
       const cached = routeCache.get(key);
       if (cached) return cached;
       if (!dependencies.routing) return null;
+      const routeStarted = performance.now();
       try {
         const route = await dependencies.routing.getRoute({
           origin,
@@ -735,8 +751,19 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           mode: "drive",
         });
         routeCache.set(key, route);
+        serverLogger.info("planner.phase.measurement", {
+          runId: state.runId,
+          phase: "route_provider",
+          latencyMs: Math.max(0, Math.round(performance.now() - routeStarted)),
+          status: route.status,
+        });
         return route;
       } catch {
+        serverLogger.warn("planner.provider.failed", {
+          runId: state.runId,
+          provider: "routing",
+          latencyMs: Math.max(0, Math.round(performance.now() - routeStarted)),
+        });
         return null;
       }
     };
@@ -791,7 +818,13 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           },
         }
       : undefined;
+    const optimizerStarted = performance.now();
     const optimized = optimizeTripPlan(weatherAdjustedPlan, roadMetrics);
+    serverLogger.info("planner.phase.measurement", {
+      runId: state.runId,
+      phase: "optimizer",
+      latencyMs: Math.max(0, Math.round(performance.now() - optimizerStarted)),
+    });
     let routeBudget = 18;
     const itinerary = await Promise.all(
       optimized.itinerary.map(async (day) => {

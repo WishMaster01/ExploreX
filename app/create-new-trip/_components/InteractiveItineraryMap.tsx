@@ -23,6 +23,10 @@ export function InteractiveItineraryMap({
 }) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibreMap | null>(null);
+  const initialView = useRef({
+    center: markers[0]?.coordinates ?? { latitude: 20, longitude: 0 },
+    markerCount: markers.length,
+  });
   const [tilesUnavailable, setTilesUnavailable] = useState(false);
   const markerData = useMemo(
     () => ({
@@ -63,15 +67,23 @@ export function InteractiveItineraryMap({
     [routes],
   );
   const latest = useRef({ markerData, routeData, selectedId, onSelect });
-  latest.current = { markerData, routeData, selectedId, onSelect };
+
+  useEffect(() => {
+    latest.current = { markerData, routeData, selectedId, onSelect };
+  }, [markerData, routeData, selectedId, onSelect]);
 
   useEffect(() => {
     if (!container.current || map.current) return;
-    const center = markers[0]?.coordinates ?? { latitude: 20, longitude: 0 };
+    const center = initialView.current.center;
     const instance = new MapLibreMap({
       container: container.current,
       center: [center.longitude, center.latitude],
-      zoom: markers.length === 0 ? 1.5 : markers.length === 1 ? 13 : 11,
+      zoom:
+        initialView.current.markerCount === 0
+          ? 1.5
+          : initialView.current.markerCount === 1
+            ? 13
+            : 11,
       style: {
         version: 8,
         sources: {

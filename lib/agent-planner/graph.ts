@@ -4,6 +4,7 @@ import { END, START, StateGraph } from "@langchain/langgraph";
 import { getServerEnvironment } from "@/lib/env";
 import { retrieveKnowledge } from "@/lib/rag/retrieve";
 import { prisma } from "@/lib/db";
+import { serverLogger } from "@/lib/observability/server-logger";
 import { toPlannerDiscoveryEvidence } from "@/lib/community/planner-candidates";
 import { createAgentModelProvider } from "./model-provider";
 import { getTravelProviderAdapters } from "@/lib/travel-data/adapters";
@@ -177,7 +178,13 @@ export async function runAgentTripPlanner(
     weather: travelProviders.weather,
     retrieve: async (retrievalInput, ownerId, signal) => {
       if (signal.aborted) throw new Error("AGENT_CANCELLED");
+      const started = performance.now();
       const result = await retrieveKnowledge(retrievalInput, ownerId, signal);
+      serverLogger.info("planner.phase.measurement", {
+        phase: "rag_retrieval_total",
+        latencyMs: Math.max(0, Math.round(performance.now() - started)),
+        resultCount: result.evidence.length,
+      });
       return result.evidence;
     },
     retrieveCommunity: async (destinationId, _interests) => {
@@ -216,6 +223,7 @@ export async function runAgentTripPlanner(
     recordTask: async (task) => {
       const attempt = taskAttempts.get(task.taskName) ?? 0;
       taskAttempts.set(task.taskName, attempt + 1);
+      const dbStarted = performance.now();
       await prisma.agentTask.create({
         data: {
           runId: task.runId,
@@ -231,6 +239,11 @@ export async function runAgentTripPlanner(
           outputTokens: task.metrics?.outputTokens,
           estimatedCostUsd: task.metrics?.estimatedCostUsd,
         },
+      });
+      serverLogger.info("planner.phase.measurement", {
+        runId: task.runId,
+        phase: "database_agent_task_write",
+        latencyMs: Math.max(0, Math.round(performance.now() - dbStarted)),
       });
     },
   };

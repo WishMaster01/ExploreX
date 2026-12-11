@@ -32,7 +32,22 @@ async function __route_GET(request: Request) {
     ] = await Promise.all([
       prisma.trip.findMany({
         where: { userId: user.id },
-        include: {
+        select: {
+          id: true,
+          budget: true,
+          destination: true,
+          duration: true,
+          groupSize: true,
+          origin: true,
+          plan: true,
+          budgetAmount: true,
+          budgetAmountMinor: true,
+          budgetCurrencyCode: true,
+          durationDays: true,
+          isFavorite: true,
+          lastViewedAt: true,
+          createdAt: true,
+          updatedAt: true,
           hotels: true,
           days: { include: { activities: true } },
           itineraryItems: true,
@@ -125,6 +140,32 @@ async function __route_GET(request: Request) {
         createdAt: user.createdAt,
       },
       trips,
+      preferences: trips.flatMap((trip) => {
+        const plan =
+          trip.plan &&
+          typeof trip.plan === "object" &&
+          !Array.isArray(trip.plan)
+            ? (trip.plan as Record<string, unknown>)
+            : null;
+        if (!plan) return [];
+        return [
+          {
+            tripId: trip.id,
+            destination: trip.destination,
+            origin: trip.origin,
+            travelStyle: plan.travel_style ?? null,
+            interests: plan.interests ?? [],
+            cuisinePreferences: plan.cuisine_preferences ?? [],
+            dietaryPreferences: plan.dietary_preferences ?? [],
+            preferredMealType: plan.preferred_meal_type ?? null,
+            pace: plan.activity_intensity ?? null,
+            walkingTolerance: plan.walking_tolerance ?? null,
+            groupSize: trip.groupSize,
+            budget: trip.budget,
+            duration: trip.duration,
+          },
+        ];
+      }),
       reminders,
       savedCities,
       contributedDiscoveries: discoveries,

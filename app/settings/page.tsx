@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { UserProfile } from "@clerk/nextjs";
 import { TravelPreferencesSettings } from "@/components/travel/TravelPreferencesSettings";
-import Link from "next/link";
+import { AccountDeletion } from "./AccountDeletion";
+import { DataExportButton } from "./DataExportButton";
 
 export const metadata: Metadata = {
   title: "Profile and settings | ExploreX",
@@ -24,19 +25,12 @@ export default function SettingsPage() {
             Download a JSON copy of your trips, reminders, saved places,
             community contributions, feedback, and private travel documents.
           </p>
-          <Link
-            href="/api/users/export"
-            className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-orange-200 px-4 font-semibold text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-200"
-          >
-            Download my data
-          </Link>
-          <p className="mt-3 text-xs leading-5 text-slate-400">
-            Clerk account deletion is available only if enabled in ExploreX
-            account settings. That production setting has not yet been verified.
-            Deleting an account removes linked application records under the
-            configured database cascades; some operational metrics are retained
-            without an account link.
+          <DataExportButton />
+          <p className="mt-2 text-xs text-slate-400">
+            The download includes trip preferences and, when available,
+            browser-only travel defaults from this device.
           </p>
+          <AccountDeletion />
         </section>
         <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
           <section className="rounded-2xl border border-white/10 bg-slate-900 p-5">
