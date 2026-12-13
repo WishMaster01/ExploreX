@@ -82,21 +82,17 @@ const Header = () => {
                 <ChevronDown className="size-3 text-slate-400 transition group-hover:rotate-180" />
               </Link>
               <div className="invisible absolute left-0 top-full z-50 w-56 translate-y-2 rounded-2xl border border-white/10 bg-slate-950/95 p-2 opacity-0 shadow-2xl backdrop-blur-xl transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100">
-                {[
-                  ["Explore India", "/explore-india"],
-                  [
-                    "Jaipur, Rajasthan",
-                    "/explore-india/destinations/jaipur-in",
-                  ],
-                ].map(([label, href]) => (
-                  <Link
-                    key={href}
-                    href={href}
-                    className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-teal-300"
-                  >
-                    {label}
-                  </Link>
-                ))}
+                {[["Source-backed guides", "/explore-india"]].map(
+                  ([label, href]) => (
+                    <Link
+                      key={href}
+                      href={href}
+                      className="block rounded-xl px-3 py-2.5 text-sm text-slate-300 transition hover:bg-white/5 hover:text-teal-300"
+                    >
+                      {label}
+                    </Link>
+                  ),
+                )}
               </div>
             </div>
 

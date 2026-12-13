@@ -1,5 +1,6 @@
 import "server-only";
-import rawJaipurPlaces from "../../../data/destinations/jaipur-in/places.json";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { travelPlaceSchema } from "@/lib/domain/travel-data-schemas";
 import type { Coordinates, Place, SourceMetadata } from "@/lib/domain/travel";
 import type {
@@ -125,19 +126,19 @@ const unavailableEvents: EventsProvider = {
   },
 };
 
-const jaipurPlaces = travelPlaceSchema.array().parse(rawJaipurPlaces);
 const localMockPlaces: PlacesProvider = {
   async searchPlaces(input) {
     const query = input.query.trim().toLocaleLowerCase();
     const retrievedAt = new Date().toISOString();
-    const places = query
-      ? jaipurPlaces.filter(
+    const places = loadCheckedInPlaces(input.destination.id);
+    const matches = query
+      ? places.filter(
           (place) =>
             place.destinationId === input.destination.id &&
             place.name.toLocaleLowerCase().includes(query),
         )
       : [];
-    const items = places.map(
+    const items = matches.map(
       (place) =>
         ({
           id: place.id,
@@ -154,7 +155,7 @@ const localMockPlaces: PlacesProvider = {
             ...(place.provenance.attribution
               ? { attribution: place.provenance.attribution }
               : {}),
-            note: "Local mock mode; checked-in place name only, with no live provider confirmation.",
+            note: "Local mock mode; checked-in destination records only, with no live provider confirmation.",
           } satisfies SourceMetadata,
         }) satisfies Place,
     );
@@ -166,11 +167,29 @@ const localMockPlaces: PlacesProvider = {
         retrievedAt,
         validUntil: null,
         confidence: null,
-        note: "Local mock mode uses checked-in Jaipur name records only.",
+        note: "Local mock mode uses checked-in records for the requested destination only.",
       } satisfies SourceMetadata,
     };
   },
 };
+
+function loadCheckedInPlaces(destinationId: string) {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(destinationId)) return [];
+  try {
+    const filePath = path.join(
+      process.cwd(),
+      "data",
+      "destinations",
+      destinationId,
+      "places.json",
+    );
+    return travelPlaceSchema
+      .array()
+      .parse(JSON.parse(readFileSync(filePath, "utf8")));
+  } catch {
+    return [];
+  }
+}
 
 export type TravelProviderAdapters = {
   places: PlacesProvider;

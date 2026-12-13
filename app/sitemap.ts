@@ -2,38 +2,36 @@ import type { MetadataRoute } from "next";
 import { travelSignals } from "@/lib/data/travel-signals";
 import {
   exploreCategories,
-  getJaipurCategoryPlaces,
+  getDestinationCategoryPlaces,
+  destinationHasCategory,
 } from "@/lib/data/india-explore";
 import { getPublicSiteUrl } from "@/lib/site-url";
-import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
+import { loadDiscoverableIndiaDestinationPacks } from "@/lib/data/india-destination-packs.server";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const siteUrl = getPublicSiteUrl();
   if (!siteUrl) return [];
-  let hasCheckedJaipurDataset = false;
-  try {
-    hasCheckedJaipurDataset = Boolean(await loadTravelDataset("jaipur-in"));
-  } catch {
-    hasCheckedJaipurDataset = false;
-  }
+  const destinationPacks = await loadDiscoverableIndiaDestinationPacks();
 
   const publicRoutes = [
     "/",
     "/explore-india",
     "/ai-features",
-    ...(hasCheckedJaipurDataset
-      ? ["/explore-india/destinations/jaipur-in"]
-      : []),
+    ...destinationPacks.map(
+      ({ catalog }) => `/explore-india/destinations/${catalog.destination.id}`,
+    ),
   ];
   return [
     ...publicRoutes.map((route) => ({
       url: new URL(route, siteUrl).toString(),
     })),
     ...exploreCategories
-      .filter(
-        (category) =>
-          hasCheckedJaipurDataset &&
-          getJaipurCategoryPlaces(category).length > 0,
+      .filter((category) =>
+        destinationPacks.some(
+          (pack) =>
+            getDestinationCategoryPlaces(pack.catalog.places, category).length >
+              0 || destinationHasCategory(pack.catalog.destination, category),
+        ),
       )
       .map((category) => ({
         url: new URL(

@@ -12,7 +12,7 @@ export type Destination = {
   aliases: string[];
   latitude?: number;
   longitude?: number;
-  popularity: number;
+  popularity: number | null;
 };
 
 const parsedCatalog = travelDestinationCatalogSchema.safeParse(

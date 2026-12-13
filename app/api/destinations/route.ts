@@ -76,7 +76,7 @@ async function handleGet(request: Request) {
           ...(destination.state ? [destination.state] : []),
         ],
         popularity:
-          destination.popularity +
+          (destination.popularity ?? 0) +
           (prefixLabels.has(destination.label) ||
           prefixLabels.has(destination.city)
             ? 20

@@ -217,6 +217,7 @@ const recordBase = {
   verificationStatus: sourceStatus,
   provenance: travelProvenanceSchema,
   lastVerifiedAt: z.string().date().nullable(),
+  unavailableFields: z.array(slug).max(100).optional(),
 };
 
 export const travelDestinationSchema = z
@@ -239,13 +240,14 @@ export const travelDestinationSchema = z
     parentDestinationId: slug.nullable(),
     aliases: z.array(z.string().trim().min(1).max(160)).max(30),
     coordinates: coordinate.nullable(),
+    unavailableFields: z.array(slug).max(100).optional(),
     timeZone: z.string().trim().min(1).max(80).nullable(),
     shortDescription: z.string().trim().max(500).optional(),
     longDescription: z.string().trim().max(4_000).optional(),
     bestTimeToVisit: z.array(z.string().trim().min(2).max(300)).optional(),
     seasons: z.array(z.string().trim().min(2).max(100)).optional(),
     tags: z.array(slug).max(50).optional(),
-    popularity: z.number().finite().min(0).max(100),
+    popularity: z.number().finite().min(0).max(100).nullable(),
     categoryIds: categories,
     sourceRefs,
     status: sourceStatus,
@@ -791,7 +793,7 @@ export const travelSeasonalSchema = z
           })
           .strict(),
       )
-      .min(1),
+      .max(12),
     peakTourism: z
       .object({ status: z.literal("unavailable"), sourceRefs: z.array(slug) })
       .strict(),
@@ -800,7 +802,26 @@ export const travelSeasonalSchema = z
       .strict(),
   })
   .strict()
-  .superRefine((record, context) => checkStatus(record, context));
+  .superRefine((record, context) => {
+    checkStatus(record, context);
+    if (record.verificationStatus === "UNAVAILABLE" && record.seasons.length) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["seasons"],
+        message: "Unavailable seasonal data cannot contain factual seasons",
+      });
+    }
+    if (
+      record.verificationStatus !== "UNAVAILABLE" &&
+      record.seasons.length === 0
+    ) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["seasons"],
+        message: "A sourced seasonal record must contain at least one season",
+      });
+    }
+  });
 
 export const travelDestinationManifestSchema = z
   .object({
@@ -989,6 +1010,7 @@ export type TravelEvent = z.infer<typeof travelEventSchema>;
 export type TravelGuide = z.infer<typeof travelGuideSchema>;
 export type TravelRoute = z.infer<typeof travelRouteSchema>;
 export type TravelImage = z.infer<typeof travelImageSchema>;
+export type TravelSeasonal = z.infer<typeof travelSeasonalSchema>;
 export type TravelSourceRegistry = z.infer<typeof travelSourceRegistrySchema>;
 export type TravelTaxonomy = z.infer<typeof travelTaxonomySchema>;
 export type TravelDestinationManifest = z.infer<
@@ -1006,6 +1028,7 @@ export type DestinationDatasetDTO = {
     routes: TravelRoute[];
     images?: TravelImage[];
     travelGuide: TravelGuide;
+    seasonal?: TravelSeasonal;
   };
   taxonomy: TravelTaxonomy;
   sources: TravelSourceRegistry;

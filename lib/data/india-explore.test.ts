@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import placesJson from "../../data/destinations/jaipur-in/places.json";
+import { travelPlaceSchema } from "../domain/travel-data-schemas";
 import {
   exploreCategories,
   findExploreCategory,
-  getJaipurCategoryPlaces,
+  getDestinationCategoryPlaces,
 } from "./india-explore";
 
 describe("India taxonomy discovery", () => {
@@ -15,11 +17,14 @@ describe("India taxonomy discovery", () => {
     expect(findExploreCategory("unlisted-theme")).toBeNull();
   });
 
-  it("filters Jaipur only from its checked taxonomy assignments", () => {
+  it("filters any destination's places from canonical taxonomy assignments", () => {
     const heritage = findExploreCategory("heritage");
     const beaches = findExploreCategory("beaches");
+    const places = travelPlaceSchema.array().parse(placesJson);
     expect(heritage).not.toBeNull();
-    expect(getJaipurCategoryPlaces(heritage!).map(({ name }) => name)).toEqual(
+    expect(
+      getDestinationCategoryPlaces(places, heritage!).map(({ name }) => name),
+    ).toEqual(
       expect.arrayContaining([
         "Amber Palace",
         "City Palace Museum",
@@ -28,6 +33,6 @@ describe("India taxonomy discovery", () => {
         "Nahargarh Fort",
       ]),
     );
-    expect(getJaipurCategoryPlaces(beaches!)).toEqual([]);
+    expect(getDestinationCategoryPlaces(places, beaches!)).toEqual([]);
   });
 });

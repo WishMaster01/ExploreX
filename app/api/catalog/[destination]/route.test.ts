@@ -92,7 +92,7 @@ describe("GET /api/catalog/[destination]", () => {
     expect(body.source).toBe("checked_in");
   });
 
-  it("retains a legacy Jaipur response alongside normalized records", async () => {
+  it("serves normalized destination data without a city-specific legacy shape", async () => {
     const response = await GET(
       new Request("http://localhost/api/catalog/jaipur"),
       {
@@ -103,7 +103,7 @@ describe("GET /api/catalog/[destination]", () => {
     const body = await response.json();
     expect(body.catalog.destination.id).toBe("jaipur-in");
     expect(body.catalog.places).toHaveLength(6);
-    expect(body.legacy.catalog.places).toHaveLength(4);
+    expect(body).not.toHaveProperty("legacy");
   });
 
   it("loads a complete persisted dataset through schema validation", async () => {

@@ -1,6 +1,5 @@
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
 import { apiError, apiOk } from "@/lib/api";
-import { loadJaipurCatalog } from "@/lib/data/india-catalog.server";
 import { DESTINATIONS } from "@/lib/data/destinations";
 import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
 import "server-only";
@@ -28,9 +27,7 @@ async function __route_GET(
     const result = await loadTravelDataset(destination.id);
     if (!result)
       return apiError("Destination catalog is not available", 404, "NOT_FOUND");
-    const legacy =
-      destination.id === "jaipur-in" ? await loadJaipurCatalog() : undefined;
-    return apiOk({ ...result, ...(legacy ? { legacy } : {}) });
+    return apiOk(result);
   } catch {
     return apiError(
       "Destination catalog is unavailable",

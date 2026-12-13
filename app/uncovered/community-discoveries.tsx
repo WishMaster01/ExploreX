@@ -54,9 +54,7 @@ export function CommunityDiscoveries() {
         const savedBody = await savedResponse.json();
         setSavedIds(
           Array.isArray(savedBody.savedDiscoveries)
-            ? savedBody.savedDiscoveries.map(
-                (item: { id: string }) => item.id,
-              )
+            ? savedBody.savedDiscoveries.map((item: { id: string }) => item.id)
             : [],
         );
       }
@@ -200,7 +198,7 @@ export function CommunityDiscoveries() {
             required
             name="destinationId"
             aria-label="Destination id"
-            placeholder="Destination id, e.g. jaipur-in"
+            placeholder="Destination id, e.g. city-country"
             className="rounded border p-3"
           />
           <label className="text-sm font-medium">
@@ -317,7 +315,7 @@ export function CommunityDiscoveries() {
               <input
                 value={destination}
                 onChange={(event) => setDestination(event.target.value)}
-                placeholder="e.g. jaipur-in"
+                placeholder="e.g. city-country"
                 aria-label="Filter discoveries by destination id"
                 className="mt-1 min-h-10 w-full rounded border p-2"
               />
@@ -395,7 +393,7 @@ export function CommunityDiscoveries() {
                 <h3 className="mt-2 text-xl font-semibold">
                   <Link
                     href={`/uncovered/${item.id}`}
-                    className="underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                    className="underline decoration-transparent underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
                   >
                     {item.title}
                   </Link>
@@ -457,7 +455,7 @@ export function CommunityDiscoveries() {
                         savedIds.includes(item.id) ? "unsave" : "save",
                       )
                     }
-                    className="min-h-10 rounded border px-3 py-2 capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
+                    className="min-h-10 rounded border px-3 py-2 capitalize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
                   >
                     {savedIds.includes(item.id) ? "Remove saved" : "Save"}
                   </button>
@@ -467,7 +465,7 @@ export function CommunityDiscoveries() {
                       type="button"
                       disabled={actionBusy === item.id}
                       onClick={() => void act(item.id, action)}
-                      className="min-h-10 rounded border px-3 py-2 capitalize focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
+                      className="min-h-10 rounded border px-3 py-2 capitalize focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
                     >
                       {action === "visit" ? "I visited" : action}
                     </button>
@@ -476,7 +474,7 @@ export function CommunityDiscoveries() {
                     type="button"
                     disabled={actionBusy === item.id}
                     onClick={() => void act(item.id, "correction")}
-                    className="min-h-10 rounded border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
+                    className="min-h-10 rounded border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
                   >
                     Request correction
                   </button>
@@ -484,7 +482,7 @@ export function CommunityDiscoveries() {
                     type="button"
                     disabled={actionBusy === item.id}
                     onClick={() => void act(item.id, "report")}
-                    className="min-h-10 rounded border px-3 py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
+                    className="min-h-10 rounded border px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 disabled:opacity-50"
                   >
                     Report
                   </button>

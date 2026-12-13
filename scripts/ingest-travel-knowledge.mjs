@@ -14,6 +14,10 @@ import {
 } from "../lib/rag/curated-corpus.ts";
 
 const apply = process.argv.includes("--apply");
+const destinationArgument = process.argv.find((value) =>
+  value.startsWith("--destination="),
+);
+const destinationId = destinationArgument?.slice("--destination=".length);
 const startedAt = performance.now();
 const summary = {
   mode: apply ? "apply" : "dry-run",
@@ -34,7 +38,13 @@ const summary = {
 };
 
 const apiKey = process.env.OPENROUTER_API_KEY;
-const duplicateKeys = duplicateKnowledgeDocumentKeys(curatedKnowledgeDocuments);
+const destinationDocuments = destinationId
+  ? curatedKnowledgeDocuments.filter(
+      (document) => document.destinationId === destinationId,
+    )
+  : curatedKnowledgeDocuments;
+if (destinationId) summary.sourceDocuments = destinationDocuments.length;
+const duplicateKeys = duplicateKnowledgeDocumentKeys(destinationDocuments);
 summary.duplicateDocumentKeys = duplicateKeys.size;
 const model =
   process.env.RAG_EMBEDDING_MODEL || "openai/text-embedding-3-small";
@@ -77,7 +87,7 @@ function failureDetails(error) {
 
 async function main() {
   if (!apply) {
-    for (const document of curatedKnowledgeDocuments) {
+    for (const document of destinationDocuments) {
       const source = ragSources.find((item) => item.id === document.sourceId);
       if (
         duplicateKeys.has(
@@ -101,7 +111,8 @@ async function main() {
       `${JSON.stringify(
         {
           ...summary,
-          documents: curatedKnowledgeDocuments.map((document) => ({
+          destinationId: destinationId ?? null,
+          documents: destinationDocuments.map((document) => ({
             sourceId: document.sourceId,
             sourceDocumentId: document.sourceDocumentId,
             title: document.title,
@@ -167,7 +178,7 @@ async function main() {
     }
 
     const failedSourceIds = new Set();
-    for (const document of curatedKnowledgeDocuments) {
+    for (const document of destinationDocuments) {
       const documentKey = `${document.sourceId}\u0000${document.sourceDocumentId}`;
       if (duplicateKeys.has(documentKey)) {
         const errorCode = "DUPLICATE_SOURCE_DOCUMENT_ID";
@@ -228,6 +239,22 @@ async function main() {
     const managedSources = ragSources.filter(sourceMayBeIndexed);
     for (const source of managedSources) {
       if (failedSourceIds.has(source.id)) continue;
+      const sourceDocuments = destinationDocuments
+        .filter((document) => document.sourceId === source.id)
+        .filter((document) => document.destinationId);
+      if (destinationId) {
+        const currentIds = sourceDocuments.map(
+          (document) => document.sourceDocumentId,
+        );
+        const deleted = await pool.query(
+          `DELETE FROM knowledge_documents
+           WHERE "sourceId"=$1 AND "destinationId"=$2
+             AND NOT ("sourceDocumentId" = ANY($3::text[]))`,
+          [source.id, destinationId, currentIds],
+        );
+        summary.deletedDocuments += deleted.rowCount ?? 0;
+        continue;
+      }
       const currentIds = curatedKnowledgeDocuments
         .filter((document) => document.sourceId === source.id)
         .map((document) => document.sourceDocumentId);
@@ -243,10 +270,15 @@ async function main() {
       (source) => !sourceMayBeIndexed(source),
     );
     for (const source of blockedSources) {
-      const deleted = await pool.query(
-        `DELETE FROM knowledge_documents WHERE \"sourceId\"=$1`,
-        [source.id],
-      );
+      const deleted = destinationId
+        ? await pool.query(
+            `DELETE FROM knowledge_documents WHERE \"sourceId\"=$1 AND \"destinationId\"=$2`,
+            [source.id, destinationId],
+          )
+        : await pool.query(
+            `DELETE FROM knowledge_documents WHERE \"sourceId\"=$1`,
+            [source.id],
+          );
       summary.deletedDocuments += deleted.rowCount ?? 0;
     }
   } finally {

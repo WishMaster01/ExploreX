@@ -77,14 +77,16 @@ export default async function DestinationPage({
             {catalog.destination.name}
           </h1>
           <p className="mt-4 max-w-2xl leading-7 text-slate-300">
-            Available information reflects the cited dataset only. Check current
-            local guidance before travel.
+            {catalog.destination.shortDescription ??
+              "Available information reflects the cited dataset only. Check current local guidance before travel."}
           </p>
           <p className="mt-4 text-xs text-slate-400">
             Last verified{" "}
             {catalog.destination.lastVerifiedAt ?? "date unavailable"} · Dataset
-            coverage: {manifest.coverageStatus} · Coordinates identify the city
-            center.
+            coverage: {manifest.coverageStatus} ·{" "}
+            {catalog.destination.coordinates
+              ? "City-center coordinates are available."
+              : "City-center coordinates are unavailable."}
           </p>
         </header>
         <section className="mt-10" aria-labelledby="places-heading">
@@ -92,8 +94,8 @@ export default async function DestinationPage({
             Places with checked names
           </h2>
           <p className="mt-2 text-sm text-slate-400">
-            The dataset does not include precise attraction coordinates, opening
-            hours, or visit prices.
+            Fields appear only when present in the source-backed destination
+            record. Unavailable facts remain unfilled.
           </p>
           <ul className="mt-5 grid gap-4 sm:grid-cols-2">
             {catalog.places.map((place) => (
@@ -102,6 +104,22 @@ export default async function DestinationPage({
                 className="rounded-2xl border border-white/10 bg-white/[0.035] p-5"
               >
                 <h3 className="font-semibold">{place.name}</h3>
+                {place.description ? (
+                  <p className="mt-2 text-sm leading-6 text-slate-300">
+                    {place.description}
+                  </p>
+                ) : null}
+                <p className="mt-2 text-xs text-slate-400">
+                  Coordinates:{" "}
+                  {place.coordinates
+                    ? `${place.coordinates.latitude}, ${place.coordinates.longitude}`
+                    : "unavailable"}
+                  {place.openingHours && Object.keys(place.openingHours).length
+                    ? ` · Opening hours: ${Object.entries(place.openingHours)
+                        .map(([day, hours]) => `${day} ${hours}`)
+                        .join(", ")}`
+                    : " · Opening hours unavailable"}
+                </p>
                 <p className="mt-2 text-xs text-emerald-200">
                   {place.verificationStatus === "VERIFIED"
                     ? "Source verified"
@@ -127,6 +145,23 @@ export default async function DestinationPage({
               </li>
             ))}
           </ul>
+        </section>
+        <section className="mt-10 rounded-2xl border border-white/10 bg-white/[0.035] p-5">
+          <h2 className="font-semibold">Seasonal information</h2>
+          {catalog.seasonal?.seasons.length ? (
+            <ul className="mt-3 space-y-3">
+              {catalog.seasonal.seasons.map((season) => (
+                <li key={season.id} className="text-sm text-slate-300">
+                  <span className="font-medium capitalize">{season.id}</span>:{" "}
+                  {season.weatherContext}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-slate-400">
+              Verified seasonal information is unavailable for this destination.
+            </p>
+          )}
         </section>
         <section className="mt-10 grid gap-4 sm:grid-cols-2">
           {(

@@ -14,6 +14,7 @@ import {
   travelPlaceSchema,
   travelRestaurantSchema,
   travelRouteSchema,
+  travelSeasonalSchema,
   travelSourceRegistrySchema,
   travelTaxonomySchema,
 } from "@/lib/domain/travel-data-schemas";
@@ -141,6 +142,16 @@ function validateDataset(
   ];
   for (const claim of guideClaims)
     validateSourceRefs(claim.sourceRefs, "Travel guide claim");
+  const seasonal = values.seasonal
+    ? travelSeasonalSchema.parse(values.seasonal)
+    : undefined;
+  if (seasonal) {
+    if (seasonal.destinationId !== destinationId)
+      throw new Error("Seasonal record destination identity mismatch");
+    validateSourceRefs(seasonal.sourceRefs, "Seasonal data");
+    for (const season of seasonal.seasons)
+      validateSourceRefs(season.sourceRefs, "Seasonal record");
+  }
   const recordCounts = {
     destination: 1,
     ...Object.fromEntries(
@@ -169,6 +180,8 @@ function validateDataset(
     ),
     ...guide.sourceRefs,
     ...guideClaims.flatMap((claim) => claim.sourceRefs),
+    ...(seasonal?.sourceRefs ?? []),
+    ...(seasonal?.seasons.flatMap((season) => season.sourceRefs) ?? []),
     ...images.flatMap((image) => image.sourceRefs),
   ]);
   if (
@@ -177,7 +190,13 @@ function validateDataset(
   )
     throw new Error("Manifest source references do not match loaded datasets");
   return {
-    catalog: { destination, ...records, images, travelGuide: guide },
+    catalog: {
+      destination,
+      ...records,
+      images,
+      travelGuide: guide,
+      ...(seasonal ? { seasonal } : {}),
+    },
     taxonomy,
     sources,
     manifest,
@@ -201,6 +220,7 @@ export async function loadTravelDataset(destinationId: string) {
         (name) => `travel:${destinationId}:${name}`,
       ),
       `travel:${destinationId}:images`,
+      `travel:${destinationId}:seasonal`,
       `travel:${destinationId}:travel-guide`,
       `travel:${destinationId}:manifest`,
       "travel:taxonomy",
@@ -218,10 +238,15 @@ export async function loadTravelDataset(destinationId: string) {
       manifest: byKey.get(`travel:${destinationId}:manifest`),
       travelGuide: byKey.get(`travel:${destinationId}:travel-guide`),
       images: byKey.get(`travel:${destinationId}:images`),
+      seasonal: byKey.get(`travel:${destinationId}:seasonal`),
     };
     for (const name of Object.keys(datasetSchemas))
       values[name] = byKey.get(`travel:${destinationId}:${name}`);
-    if (Object.values(values).every((value) => value !== undefined)) {
+    if (
+      Object.entries(values)
+        .filter(([key]) => key !== "seasonal")
+        .every(([, value]) => value !== undefined)
+    ) {
       return {
         ...validateDataset(destinationId, values),
         source: "database" as const,
@@ -239,6 +264,9 @@ export async function loadTravelDataset(destinationId: string) {
       manifest: await readLocalJson(destinationId, "manifest.json"),
       travelGuide: await readLocalJson(destinationId, "travel-guide.json"),
       images: await readLocalJson(destinationId, "images.json"),
+      seasonal: await readLocalJson(destinationId, "seasonal.json").catch(
+        () => undefined,
+      ),
     };
     for (const name of Object.keys(datasetSchemas))
       values[name] = await readLocalJson(destinationId, `${name}.json`);

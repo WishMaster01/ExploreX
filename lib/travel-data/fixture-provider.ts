@@ -1,4 +1,5 @@
-import rawJaipurPlaces from "../../data/destinations/jaipur-in/places.json";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
 import {
   travelPlaceSchema,
   type TravelPlace as CanonicalTravelPlace,
@@ -9,10 +10,31 @@ import type {
   TravelProviderResult,
 } from "./types";
 
-const defaultPlaces: TravelPlace[] = travelPlaceSchema
-  .array()
-  .parse(rawJaipurPlaces)
-  .map(toProviderPlace);
+const defaultPlaces: TravelPlace[] = loadCheckedInPlaceRecords();
+
+function loadCheckedInPlaceRecords(): TravelPlace[] {
+  try {
+    const root = path.join(process.cwd(), "data", "destinations");
+    return readdirSync(root, { withFileTypes: true })
+      .filter(
+        (entry) =>
+          entry.isDirectory() && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.name),
+      )
+      .flatMap((entry) => {
+        try {
+          const file = path.join(root, entry.name, "places.json");
+          return travelPlaceSchema
+            .array()
+            .parse(JSON.parse(readFileSync(file, "utf8")))
+            .map(toProviderPlace);
+        } catch {
+          return [];
+        }
+      });
+  } catch {
+    return [];
+  }
+}
 
 export function toProviderPlace(place: CanonicalTravelPlace): TravelPlace {
   return {

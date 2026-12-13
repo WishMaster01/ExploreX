@@ -4,7 +4,7 @@ ExploreX is an India-first travel discovery and itinerary-planning portfolio pro
 
 Travel planning often combines destination research, estimated costs, route choices, and venue suggestions from sources with different freshness and reliability. ExploreX's engineering focus is to validate inputs, preserve provenance, show uncertainty, and abstain when its indexed evidence cannot support a complete itinerary.
 
-The currently source-backed public destination detail is Jaipur, with a destination identity and four checked place names. This is not a complete live travel inventory. The real itinerary planner currently returns `insufficient_evidence` for that corpus. See [the final quality report](docs/FINAL-QUALITY-REPORT.md) for test results and open beta blockers.
+The canonical destination packs now include structured source-backed records for Jaipur and a limited Varanasi sample. Neither pack is planner-ready: Jaipur is missing admissible accommodation/restaurant and several place facts; Varanasi has no admissible RAG documents or trusted attraction coordinates. The evidence gate correctly abstains. See [the destination comparison](docs/data-quality/destination-comparison.md) and [onboarding workflow](docs/DESTINATION-ONBOARDING.md).
 
 ## Feature status
 
@@ -12,7 +12,7 @@ The currently source-backed public destination detail is Jaipur, with a destinat
 | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Implemented in the repository      | Explore India catalog with source metadata; Zod-validated data manifests; source registry and offline validation; PostgreSQL/pgvector RAG pipeline; typed LangGraph workflow with evidence and constraint gates; route/schedule/budget optimization code; authenticated trip persistence, sharing and revocation; moderated community discovery and feedback APIs; security regression tests. |
 | Implemented, environment-dependent | Clerk auth; PostgreSQL persistence and migrations; live model calls; Arcjet rate limiting; selected external provider adapters. These require local or deployment credentials and have not all received live-service verification.                                                                                                                                                            |
-| Coverage-limited or blocked        | Complete source-backed itinerary generation; current evidence covers only Jaipur identity/place names, so the planner abstains. Public beta is also blocked on privacy/support policies, restore rehearsal, operational ownership, production-like E2E, and provider/account verification.                                                                                                    |
+| Coverage-limited or blocked        | Complete source-backed itinerary generation; neither Jaipur nor Varanasi currently satisfies the planner evidence gate. Public beta is also blocked on privacy/support policies, restore rehearsal, operational ownership, production-like E2E, and provider/account verification.                                                                                                            |
 | Planned / unavailable              | Broad reviewed destination coverage; authorized lodging/transport/event inventory; durable background workers and reminder delivery; production alert delivery; cross-instance cache/queue.                                                                                                                                                                                                   |
 
 The repeatable, deterministic UI walkthrough is documented in [docs/DEMO.md](docs/DEMO.md). Its itinerary and community records are labeled test fixtures, not real recommendations, reviews, or verified sources.
@@ -195,16 +195,16 @@ The repository contains ten committed PostgreSQL migrations, including RAG, the 
 
 Final trip planning uses a LangGraph request path: explicit preference extraction, RAG retrieval, evidence sufficiency checks, schema-constrained candidate generation, deterministic optimization, constraint validation, and a typed response. Incomplete evidence returns an uncertainty status without a plan. Intermediate preference chat uses a separate constrained prompt. Prompt/workflow versions, provider/model, token usage, retries, status, trace, and optional cost estimates are recorded without raw conversation text; cost remains `null` when provider usage or price inputs are unavailable.
 
-The checked-in RAG corpus contains five Jaipur destination/name documents: the Jaipur identity and four place names. It does not contain source-backed hotel/accommodation evidence, precise attraction coordinates, hours, or prices, so the complete-itinerary evidence gate currently abstains. Google Places exact-name verification exists in a legacy candidate path; a name match does not verify details, prices, coordinates, ratings, schedules, or availability. Provider status, data rights and limits are detailed in [DATA-SOURCES.md](docs/DATA-SOURCES.md) and [PROVIDER_ADAPTERS.md](docs/PROVIDER_ADAPTERS.md).
+The checked-in curated RAG source corpus generates 29 Jaipur documents from the admitted source policies. It covers the destination, place names/details, two place coordinate records, and selected event/experience facts; it has no indexable hotel or restaurant records and no place opening-hour facts. Varanasi currently generates zero RAG documents because its government source reuse terms have not been reviewed. The planner evidence gate abstains for both destinations. A provider name match does not verify details, prices, coordinates, ratings, schedules, or availability. Provider status, data rights and limits are detailed in [DATA-SOURCES.md](docs/DATA-SOURCES.md) and [PROVIDER_ADAPTERS.md](docs/PROVIDER_ADAPTERS.md).
 
-The catalog has 41 destination IDs, including 15 India entries, but only Jaipur currently has four source-backed place names. Catalog presence is not a reviewed guide. There are no checked-in source-backed hotel, restaurant, event, experience, or route inventories.
+The catalog has 41 destination IDs, including 15 India entries. Jaipur and Varanasi have canonical packs, but catalog presence and schema validity are not the same as planner readiness. Varanasi's four sourced attraction records have no coordinates; hotels, restaurants, events, experiences, and images are explicitly unavailable. Run `npm run destination:compare` for the current comparison.
 
 All destination-intelligence, budget, packing, routing, and support answers remain advice or estimates unless backed by an explicit source citation. Verify time-sensitive details with official providers.
 
 ## Provenance, retrieval, and planning
 
 - The source registry records source owner, URL, allowed use, attribution, storage boundary, and review date. Dataset schemas and source-reference validation reject unknown or non-approved source IDs.
-- `npm run travel-data:validate` checks the catalog and destination dataset structure. It does not certify facts or refresh source pages. Jaipur currently has four source-backed attraction names; other destination files are not equivalent to reviewed guides.
+- `npm run destination:validate -- <destinationId>` checks one manifest, its shared schema, provenance links, RAG eligibility, and readiness. It does not refresh sources or certify field-level facts. `npm run travel-data:validate` checks the full catalog structure.
 - `npm run rag:validate` checks the curated corpus in dry-run mode. `npm run rag:ingest` applies it to a configured database and can call the embedding provider. Do not use `--apply` style import commands against production data without a reviewed change and backup.
 - Retrieval filters by destination, status, visibility/owner and available taxonomy/geography fields; it combines PostgreSQL full-text/BM25 candidates with pgvector candidates when configured. Citations retain document/source identity, attribution, verification status, and retrieval metadata.
 - The planner treats user messages and retrieved content as untrusted data. Its graph requires evidence coverage before model candidate generation, retries invalid model output once, then applies deterministic optimizer and itinerary constraint checks.
@@ -220,7 +220,7 @@ Account export, private-trip access, noindex rules, community moderation, and sh
 
 ## Demo and portfolio evidence
 
-Run the source-backed Jaipur browse flow and the deterministic UI fixture walkthrough in [docs/DEMO.md](docs/DEMO.md). The UI fixture is visibly labeled and uses fake `Test ...` venue data served by Playwright route interception. It demonstrates editing, rendering, and save/share/feedback/discovery controls; it does **not** prove a real model, RAG, community database record, or trip save works. The verified public data walkthrough only presents facts currently in the checked-in source-backed dataset.
+Run the source-backed destination browse flow and the deterministic UI fixture walkthrough in [docs/DEMO.md](docs/DEMO.md). The UI fixture is visibly labeled and uses fake `Test ...` venue data served by Playwright route interception. It demonstrates editing, rendering, and save/share/feedback/discovery controls; it does **not** prove a real model, RAG, community database record, or trip save works. Public destination pages only present facts currently stored in their checked-in packs with source attribution.
 
 Portfolio contribution highlights reflected in the committed project history:
 
@@ -287,7 +287,7 @@ The migration is additive for trip data and preserves the source JSON and legacy
 
 | Route                      | Description                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `/`                        | Public landing page with source-backed Jaipur coverage and planning entry points.                       |
+| `/`                        | Public landing page with source-backed destination coverage and planning entry points.                  |
 | `/sign-in`                 | Clerk sign-in page.                                                                                     |
 | `/sign-up`                 | Clerk sign-up page.                                                                                     |
 | `/create-new-trip`         | Authenticated trip planning workspace.                                                                  |
@@ -364,7 +364,7 @@ ExploreX/
 1. `/create-new-trip` collects user preferences. Intermediate chat uses a constrained LLM prompt and is not evidence-grounded.
 2. On final submission, `/api/aimodel` validates the request, authenticates the user, rate-limits it, creates an `AgentRun`, and invokes LangGraph.
 3. The graph extracts explicit preferences and retrieves citations from PostgreSQL RAG using source, verification, destination, visibility, and owner filters.
-4. The evidence gate checks required facts. Missing evidence returns `insufficient_evidence` without calling candidate generation. With current checked-in evidence, this is the expected Jaipur outcome.
+4. The evidence gate checks required facts. Missing evidence returns `insufficient_evidence` without calling candidate generation. With current checked-in Jaipur and Varanasi corpora, abstention remains expected.
 5. If evidence is sufficient, a schema-constrained model candidate is retried once on invalid model output, overlaid with user preferences, deterministically optimized, and checked against retrieved place/accommodation names and requested day count.
 6. Only a validated response is rendered as an itinerary. Evidence links, estimated budget, route limitations, and warnings remain visible; no automatic save occurs.
 7. On explicit user approval, `/api/trips` revalidates and sanitizes the plan, then saves it under the authenticated owner in a transaction.
@@ -422,7 +422,7 @@ npm run test:e2e
 
 The Phase 13 audit baseline recorded lint and typecheck passing, 170 unit/mocked route tests across 33 files passing, Prisma schema validation passing, and `npm audit` reporting zero vulnerabilities. For this portfolio update, lint and typecheck pass again, all 170 unit/mocked route tests pass again, and Playwright discovers both browser tests. The completed production build before the final source-registry-only change passed; a later repeat compiled but could not start Next.js's TypeScript worker in the Windows sandbox (`spawn EPERM`), and its elevated rerun returned no result. Do not present the final repeat as passed. The database integration suite and authenticated E2E journey have not run because disposable PostgreSQL and Clerk test setup are unavailable. See [FINAL-QUALITY-REPORT.md](docs/FINAL-QUALITY-REPORT.md) for exact command scope.
 
-The RAG regression set is eight queries over five Jaipur documents. Its supported lexical name queries have Recall@5 and MRR of 1.00; semantic/vector evaluation is not run by this offline command. No application latency, throughput, Web Vitals, or live model/provider cost measurement is recorded. Optimizer cost and route values are estimates derived from supplied fixture/model inputs, not measured real-trip outcomes.
+The RAG regression set is eight queries focused on five Jaipur destination/name documents. Its supported lexical name queries have Recall@5 and MRR of 1.00; semantic/vector evaluation is not run by this offline command. No application latency, throughput, Web Vitals, or live model/provider cost measurement is recorded. Optimizer cost and route values are estimates derived from supplied fixture/model inputs, not measured real-trip outcomes.
 
 The curated catalog and retrieval corpus have deterministic checks:
 
@@ -477,7 +477,7 @@ AI-generated venue facts, prices, hours, ratings, and coordinates are unverified
 
 ### Later improvements
 
-- Add freshness recrawl/review tooling and expand semantic retrieval evaluation beyond the current Jaipur lexical fixture.
+- Review Varanasi source-use terms, complete its required records, and expand semantic retrieval evaluation beyond the current lexical fixture.
 - Add durable jobs, notification delivery, and shared caching only with a measured operational need and idempotent recovery design.
 - Add booking, transport, event, or broad destination coverage only after data rights, user-facing behavior, support, and live integration testing are established.
 

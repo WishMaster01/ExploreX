@@ -4,10 +4,10 @@ import { ArrowRight, Compass, MapPin, ShieldCheck } from "lucide-react";
 import {
   exploreTaxonomy,
   findExploreCategory,
-  hasJaipurCategory,
+  destinationHasCategory,
+  getDestinationCategoryPlaces,
 } from "@/lib/data/india-explore";
-import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
-import rawManifest from "@/data/destinations/jaipur-in/manifest.json";
+import { loadDiscoverableIndiaDestinationPacks } from "@/lib/data/india-destination-packs.server";
 import { getPublicSiteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = {
@@ -25,12 +25,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  let jaipur: Awaited<ReturnType<typeof loadTravelDataset>> = null;
-  try {
-    jaipur = await loadTravelDataset("jaipur-in");
-  } catch {
-    // The page keeps an honest degraded state if the curated dataset fails validation.
-  }
+  const destinationPacks = await loadDiscoverableIndiaDestinationPacks();
+  const featuredDestination = destinationPacks[0] ?? null;
   const siteUrl = getPublicSiteUrl();
 
   return (
@@ -110,8 +106,17 @@ export default async function Home() {
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {exploreTaxonomy.categories.map((category) => {
-            const hasCoverage = hasJaipurCategory(
-              findExploreCategory(category.id)!,
+            const exploreCategory = findExploreCategory(category.id)!;
+            const hasCoverage = destinationPacks.some(
+              (pack) =>
+                destinationHasCategory(
+                  pack.catalog.destination,
+                  exploreCategory,
+                ) ||
+                getDestinationCategoryPlaces(
+                  pack.catalog.places,
+                  exploreCategory,
+                ).length > 0,
             );
             return (
               <Link
@@ -165,7 +170,7 @@ export default async function Home() {
             Start with what we can verify
           </h2>
         </div>
-        {jaipur ? (
+        {featuredDestination ? (
           <article className="grid overflow-hidden rounded-3xl border border-white/10 bg-[#111821] md:grid-cols-[1.2fr_1fr]">
             <div className="flex min-h-64 flex-col justify-between bg-gradient-to-br from-orange-900/50 via-rose-950/30 to-[#111821] p-7 sm:p-10">
               <div>
@@ -174,15 +179,15 @@ export default async function Home() {
                   destination
                 </span>
                 <h3 className="mt-5 text-4xl font-semibold">
-                  {jaipur.catalog.destination.name}
+                  {featuredDestination.catalog.destination.name}
                 </h3>
                 <p className="mt-2 text-slate-300">
-                  {jaipur.catalog.destination.state},{" "}
-                  {jaipur.catalog.destination.country}
+                  {featuredDestination.catalog.destination.state},{" "}
+                  {featuredDestination.catalog.destination.country}
                 </p>
               </div>
               <Link
-                href="/explore-india/destinations/jaipur-in"
+                href={`/explore-india/destinations/${featuredDestination.catalog.destination.id}`}
                 className="mt-8 inline-flex w-fit items-center gap-2 font-semibold text-orange-200 hover:text-orange-100"
               >
                 View destination details{" "}
@@ -194,10 +199,10 @@ export default async function Home() {
                 Currently checked records
               </p>
               <p className="mt-2 text-3xl font-semibold">
-                {jaipur.catalog.places.length} places
+                {featuredDestination.catalog.places.length} places
               </p>
               <ul className="mt-5 space-y-3">
-                {jaipur.catalog.places.slice(0, 3).map((place) => (
+                {featuredDestination.catalog.places.slice(0, 3).map((place) => (
                   <li
                     key={place.id}
                     className="flex items-center gap-3 text-sm text-slate-200"
@@ -211,17 +216,19 @@ export default async function Home() {
                 ))}
               </ul>
               <p className="mt-6 border-t border-white/10 pt-4 text-xs leading-5 text-slate-400">
-                Attraction names are attributed to Rajasthan Tourism. The data
-                does not include verified opening times, prices, restaurants,
-                hotels, or on-site coordinates.
+                {featuredDestination.catalog.destination.provenance
+                  .attribution ??
+                  "Sources are listed in the destination record."}{" "}
+                Current coverage and unavailable fields are shown on the
+                destination page.
               </p>
               <p className="mt-2 text-xs text-slate-500">
                 Last verified:{" "}
-                {jaipur.catalog.destination.lastVerifiedAt ??
+                {featuredDestination.catalog.destination.lastVerifiedAt ??
                   "Date not supplied"}{" "}
                 · Source:{" "}
-                {jaipur.catalog.destination.provenance.attribution ??
-                  "Not supplied"}
+                {featuredDestination.catalog.destination.provenance
+                  .attribution ?? "Not supplied"}
               </p>
             </div>
           </article>
@@ -235,10 +242,6 @@ export default async function Home() {
             for live data.
           </div>
         )}
-        <p className="sr-only">
-          Dataset manifest generated at {rawManifest.generatedAt}; coverage
-          status {rawManifest.coverageStatus}.
-        </p>
       </section>
 
       <section

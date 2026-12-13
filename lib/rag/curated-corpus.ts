@@ -10,7 +10,11 @@ import {
   travelDestinationCatalogSchema,
   travelPlaceSchema,
   travelEventSchema,
+  travelExperienceSchema,
   travelGuideSchema,
+  travelHotelSchema,
+  travelRestaurantSchema,
+  travelSeasonalSchema,
   type TravelDestination,
 } from "../domain/travel-data-schemas.ts";
 import sourceRegistryJson from "../../data/catalogs/source-registry.json" with { type: "json" };
@@ -79,6 +83,142 @@ function loadEventsForDestination(destinationId: string) {
   }
 }
 
+function loadCollectionForDestination(
+  destinationId: string,
+  collection: "hotels" | "restaurants" | "experiences",
+) {
+  const collectionSchemas = {
+    hotels: travelHotelSchema,
+    restaurants: travelRestaurantSchema,
+    experiences: travelExperienceSchema,
+  };
+  const filePath = path.join(
+    process.cwd(),
+    "data",
+    "destinations",
+    destinationId,
+    `${collection}.json`,
+  );
+  if (!existsSync(filePath)) return [];
+  try {
+    return collectionSchemas[collection]
+      .array()
+      .parse(JSON.parse(readFileSync(filePath, "utf8")));
+  } catch {
+    return [];
+  }
+}
+
+function buildEntityDocuments(
+  destination: TravelDestination,
+  records: Array<{
+    id: string;
+    destinationId: string;
+    name?: string;
+    title?: string;
+    description?: string;
+    sourceRefs: string[];
+    categoryIds: string[];
+    verificationStatus: string;
+    lastVerifiedAt: string | null;
+    [key: string]: unknown;
+  }>,
+  entityType: "hotel" | "restaurant" | "experience",
+): KnowledgeDocumentInput[] {
+  const documents: KnowledgeDocumentInput[] = [];
+  for (const record of records) {
+    if (
+      record.verificationStatus !== "VERIFIED" &&
+      record.verificationStatus !== "PROVIDER_SOURCED"
+    )
+      continue;
+    const sources = record.sourceRefs
+      .map(findSource)
+      .filter((source): source is NonNullable<typeof source> =>
+        Boolean(
+          source &&
+          source.currentUse === "used" &&
+          isIndexableRagSource(source),
+        ),
+      );
+    const name = record.name ?? record.title;
+    if (!name) continue;
+    const nameSource = sources.find((source) =>
+      /^(factual names only|name and stable identifier only|factual names and independently phrased)/i.test(
+        source.storagePolicy,
+      ),
+    );
+    if (nameSource) {
+      documents.push(
+        curateInput({
+          sourceId: nameSource.id,
+          sourceDocumentId: `${entityType}:${record.id}:name`,
+          title: name,
+          content: `${entityType}: ${name}. Destination: ${destination.name} (${destination.id}).`,
+          destinationId: record.destinationId,
+          categoryIds: record.categoryIds,
+          factTypes: [`${entityType}_name`],
+          language: "en",
+          verificationStatus: record.verificationStatus,
+          sourceUrl: nameSource.url,
+          attribution: nameSource.attribution,
+          license: nameSource.license,
+          storagePolicy: nameSource.storagePolicy,
+          lastVerifiedAt: record.lastVerifiedAt ?? undefined,
+        }),
+      );
+    }
+    const detailSource = sources.find((source) =>
+      /independently phrased factual summaries/i.test(source.storagePolicy),
+    );
+    if (!detailSource) continue;
+    const safeDetails = [
+      `Name: ${name}`,
+      `Destination: ${destination.name} (${destination.id})`,
+      typeof record.description === "string" && record.description
+        ? `Description: ${record.description}`
+        : null,
+      typeof record.locality === "string"
+        ? `Locality: ${record.locality}`
+        : null,
+      typeof record.accommodationType === "string"
+        ? `Accommodation type: ${record.accommodationType}`
+        : null,
+      Array.isArray(record.cuisineTags)
+        ? `Cuisine: ${record.cuisineTags.join(", ")}`
+        : null,
+      Array.isArray(record.mealTypes)
+        ? `Meal types: ${record.mealTypes.join(", ")}`
+        : null,
+      typeof record.activityType === "string"
+        ? `Activity type: ${record.activityType}`
+        : null,
+      Number.isInteger(record.durationMinutes)
+        ? `Duration: ${record.durationMinutes} minutes`
+        : null,
+    ].filter(Boolean);
+    documents.push(
+      curateInput({
+        sourceId: detailSource.id,
+        sourceDocumentId: `${entityType}:${record.id}:details`,
+        title: name,
+        content: safeDetails.join(". "),
+        destinationId: record.destinationId,
+        categoryIds: record.categoryIds,
+        factTypes: [`${entityType}_details`],
+        language: "en",
+        verificationStatus: record.verificationStatus,
+        sourceUrl: detailSource.url,
+        attribution: detailSource.attribution,
+        license: detailSource.license,
+        storagePolicy: detailSource.storagePolicy,
+        lastVerifiedAt: record.lastVerifiedAt ?? undefined,
+      }),
+    );
+  }
+  return documents;
+}
+
 function loadGuideForDestination(destinationId: string) {
   const guidePath = path.join(
     process.cwd(),
@@ -90,6 +230,24 @@ function loadGuideForDestination(destinationId: string) {
   if (!existsSync(guidePath)) return null;
   try {
     return travelGuideSchema.parse(JSON.parse(readFileSync(guidePath, "utf8")));
+  } catch {
+    return null;
+  }
+}
+
+function loadSeasonalForDestination(destinationId: string) {
+  const seasonalPath = path.join(
+    process.cwd(),
+    "data",
+    "destinations",
+    destinationId,
+    "seasonal.json",
+  );
+  if (!existsSync(seasonalPath)) return null;
+  try {
+    return travelSeasonalSchema.parse(
+      JSON.parse(readFileSync(seasonalPath, "utf8")),
+    );
   } catch {
     return null;
   }
@@ -296,6 +454,76 @@ function buildDestinationDocuments(
         lastVerifiedAt: event.lastVerifiedAt ?? undefined,
       }),
     );
+  }
+
+  documents.push(
+    ...buildEntityDocuments(
+      destination,
+      loadCollectionForDestination(destination.id, "hotels"),
+      "hotel",
+    ),
+    ...buildEntityDocuments(
+      destination,
+      loadCollectionForDestination(destination.id, "restaurants"),
+      "restaurant",
+    ),
+    ...buildEntityDocuments(
+      destination,
+      loadCollectionForDestination(destination.id, "experiences"),
+      "experience",
+    ),
+  );
+
+  const seasonal = loadSeasonalForDestination(destination.id);
+  if (
+    seasonal &&
+    (seasonal.verificationStatus === "VERIFIED" ||
+      seasonal.verificationStatus === "PROVIDER_SOURCED")
+  ) {
+    for (const season of seasonal.seasons) {
+      const source = season.sourceRefs
+        .map(findSource)
+        .find(
+          (candidate) =>
+            candidate !== undefined &&
+            isIndexableRagSource(candidate) &&
+            /independently phrased factual summaries/i.test(
+              candidate.storagePolicy,
+            ),
+        );
+      if (!source) continue;
+      documents.push(
+        curateInput({
+          sourceId: source.id,
+          sourceDocumentId: `seasonal:${destination.id}:${season.id}`,
+          title: `${destination.name} ${season.id} seasonal information`,
+          content: [
+            `${destination.name} season: ${season.id}`,
+            `Months: ${season.months.join(", ")}`,
+            `Source context: ${season.weatherContext}`,
+            `Activity suitability: ${season.activitySuitability}`,
+            season.weatherSensitiveActivities.length
+              ? `Weather-sensitive activities: ${season.weatherSensitiveActivities.join(", ")}`
+              : null,
+            season.indoorAlternatives.length
+              ? `Indoor alternatives: ${season.indoorAlternatives.join(", ")}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(". "),
+          destinationId: destination.id,
+          categoryIds: [],
+          factTypes: ["seasonal_information"],
+          language: "en",
+          verificationStatus: season.verificationStatus,
+          sourceUrl: source.url,
+          attribution: source.attribution,
+          license: source.license,
+          storagePolicy: source.storagePolicy,
+          lastVerifiedAt: seasonal.lastVerifiedAt ?? undefined,
+        }),
+      );
+    }
   }
 
   const guide = loadGuideForDestination(destination.id);

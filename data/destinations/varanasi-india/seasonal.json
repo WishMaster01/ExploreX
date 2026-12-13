@@ -1,0 +1,22 @@
+{
+  "destinationId": "varanasi-india",
+  "sourceRefs": [],
+  "verificationStatus": "UNAVAILABLE",
+  "provenance": {
+    "status": "UNAVAILABLE",
+    "provider": null,
+    "providerRecordId": null,
+    "sourceUrl": null,
+    "license": null,
+    "attribution": null,
+    "fetchedAt": null,
+    "lastVerifiedAt": null,
+    "verificationNotes": [
+      "No reviewed source-backed seasonal information is available for this destination."
+    ]
+  },
+  "lastVerifiedAt": null,
+  "seasons": [],
+  "peakTourism": { "status": "unavailable", "sourceRefs": [] },
+  "shoulderSeason": { "status": "unavailable", "sourceRefs": [] }
+}

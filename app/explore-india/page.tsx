@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DESTINATIONS } from "@/lib/data/destinations";
 import { exploreTaxonomy } from "@/lib/data/india-explore";
 import {
+  destinationHasCategory,
   findExploreCategory,
-  hasJaipurCategory,
+  getDestinationCategoryPlaces,
 } from "@/lib/data/india-explore";
-import { loadTravelDataset } from "@/lib/data/travel-datasets.server";
+import { loadDiscoverableIndiaDestinationPacks } from "@/lib/data/india-destination-packs.server";
 
 export const metadata: Metadata = {
   title: "Explore India | ExploreX",
@@ -27,21 +27,16 @@ export default async function ExploreIndiaPage({
 }) {
   const { q = "" } = await searchParams;
   const query = q.trim().toLocaleLowerCase();
-  const filteredDestinations = DESTINATIONS.filter(
-    (item) =>
-      item.countryCode === "IN" &&
-      item.id === "jaipur-in" &&
-      (!query ||
-        [item.city, item.state ?? "", ...item.aliases].some((value) =>
-          value.toLocaleLowerCase().includes(query),
-        )),
-  );
-  let hasJaipur = false;
-  try {
-    hasJaipur = Boolean(await loadTravelDataset("jaipur-in"));
-  } catch {
-    hasJaipur = false;
-  }
+  const destinationPacks = await loadDiscoverableIndiaDestinationPacks();
+  const filteredDestinations = destinationPacks.filter(({ catalog }) => {
+    const item = catalog.destination;
+    return (
+      !query ||
+      [item.city ?? item.name, item.state ?? "", ...item.aliases].some(
+        (value) => value.toLocaleLowerCase().includes(query),
+      )
+    );
+  });
   return (
     <main className="min-h-screen bg-[#080c12] px-5 pb-20 pt-28 text-slate-100 sm:px-8 lg:px-12">
       <div className="mx-auto max-w-7xl">
@@ -71,17 +66,18 @@ export default async function ExploreIndiaPage({
         </h2>
         {filteredDestinations.length ? (
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {filteredDestinations.map((item) => (
+            {filteredDestinations.map(({ catalog: { destination } }) => (
               <Link
-                key={item.id}
-                href={`/explore-india/destinations/${item.id}`}
+                key={destination.id}
+                href={`/explore-india/destinations/${destination.id}`}
                 className="rounded-2xl border border-white/10 bg-white/[0.035] p-6 hover:border-orange-200/40"
               >
                 <h3 className="text-xl font-semibold">
-                  {item.city}, {item.state}
+                  {destination.city ?? destination.name}, {destination.state}
                 </h3>
                 <p className="mt-2 text-sm text-slate-400">
-                  Checked destination record · details and coverage
+                  {destination.sourceRefs.length} linked source references ·
+                  destination coverage
                 </p>
               </Link>
             ))}
@@ -98,8 +94,18 @@ export default async function ExploreIndiaPage({
         <h2 className="mt-12 text-xl font-semibold">Travel themes</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {exploreTaxonomy.categories.map((category) => {
-            const supported =
-              hasJaipur && hasJaipurCategory(findExploreCategory(category.id)!);
+            const exploreCategory = findExploreCategory(category.id)!;
+            const supported = destinationPacks.some(
+              (pack) =>
+                destinationHasCategory(
+                  pack.catalog.destination,
+                  exploreCategory,
+                ) ||
+                getDestinationCategoryPlaces(
+                  pack.catalog.places,
+                  exploreCategory,
+                ).length > 0,
+            );
             return (
               <Link
                 key={category.id}

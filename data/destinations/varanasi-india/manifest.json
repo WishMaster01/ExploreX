@@ -6,16 +6,16 @@
     "destination": {
       "filePath": "data/destinations/varanasi-india/destination.json",
       "recordCount": 1,
-      "sourceCoverage": "none",
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "places": {
       "filePath": "data/destinations/varanasi-india/places.json",
-      "recordCount": 0,
-      "sourceCoverage": "none",
+      "recordCount": 4,
+      "sourceCoverage": "sourced",
       "validationStatus": "valid",
-      "freshnessDays": null
+      "freshnessDays": 0
     },
     "restaurants": {
       "filePath": "data/destinations/varanasi-india/restaurants.json",
@@ -62,7 +62,7 @@
   },
   "recordCounts": {
     "destination": 1,
-    "places": 0,
+    "places": 4,
     "restaurants": 0,
     "hotels": 0,
     "experiences": 0,
@@ -70,22 +70,26 @@
     "routes": 0,
     "travelGuide": 1
   },
-  "sourceRefs": [],
-  "coverageStatus": "not_started",
+  "sourceRefs": [
+    "kashi-vishwanath-temple-official",
+    "up-district-varanasi-tourism",
+    "up-district-varanasi-tourist-places"
+  ],
+  "coverageStatus": "partial",
   "validationStatus": "valid",
   "issues": [],
   "lastSuccessfulImportAt": null,
   "readiness": {
     "identity": "pass",
-    "coordinates": "pass",
-    "attractions": "fail",
+    "coordinates": "fail",
+    "attractions": "partial",
     "accommodation": "fail",
     "restaurants": "fail",
     "experiences": "fail",
     "events": "fail",
-    "sources": "fail",
+    "sources": "pass",
     "images": "fail",
-    "rag": "fail",
+    "rag": "partial",
     "planner": "not_ready"
   }
 }

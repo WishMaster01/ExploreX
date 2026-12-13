@@ -1,1 +1,225 @@
-[]
+[
+  {
+    "id": "kashi-vishwanath-temple-varanasi",
+    "destinationId": "varanasi-india",
+    "categoryIds": ["spiritual", "heritage"],
+    "sourceRefs": [
+      "up-district-varanasi-tourist-places",
+      "kashi-vishwanath-temple-official"
+    ],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "District Varanasi, Government of Uttar Pradesh",
+      "providerRecordId": "Shree Kashi Vishvanath Temple tourist-place entry",
+      "sourceUrl": "https://varanasi.nic.in/tourist-places/",
+      "license": "Factual information attributed; reuse terms have not been reviewed.",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "fetchedAt": "2026-12-12T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-12",
+      "verificationNotes": [
+        "The district listing identifies the temple and its dedication. Coordinates, visiting hours, admission, and access details are not asserted."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-12",
+    "unavailableFields": [
+      "coordinates",
+      "address",
+      "locality",
+      "opening-hours",
+      "ticket-price",
+      "duration",
+      "best-visit-time",
+      "accessibility",
+      "family-suitability",
+      "photography-policy"
+    ],
+    "name": "Shree Kashi Vishvanath Temple",
+    "slug": "shree-kashi-vishvanath-temple",
+    "aliases": ["Kashi Vishwanath Temple"],
+    "placeType": "religious_site",
+    "coordinates": null,
+    "address": null,
+    "description": "A prominent temple in Varanasi dedicated to Lord Shiva, as described by the District Varanasi Government tourist-place listing.",
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "openingHours": {},
+    "closedDays": [],
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "unknown",
+    "seasonalAvailability": [],
+    "officialUrl": "https://www.shrikashivishwanath.org/"
+  },
+  {
+    "id": "sarnath-varanasi",
+    "destinationId": "varanasi-india",
+    "categoryIds": ["spiritual", "heritage"],
+    "sourceRefs": ["up-district-varanasi-tourist-places"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "District Varanasi, Government of Uttar Pradesh",
+      "providerRecordId": "Sarnath tourist-place entry",
+      "sourceUrl": "https://varanasi.nic.in/tourist-places/",
+      "license": "Factual information attributed; reuse terms have not been reviewed.",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "fetchedAt": "2026-12-12T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-12",
+      "verificationNotes": [
+        "The district listing describes Sarnath's location north-east of Varanasi and its association with the Ganges and Varuna rivers. Exact site coordinates, hours, admission, and access details are not asserted."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-12",
+    "unavailableFields": [
+      "coordinates",
+      "address",
+      "opening-hours",
+      "ticket-price",
+      "duration",
+      "best-visit-time",
+      "accessibility",
+      "family-suitability",
+      "photography-policy"
+    ],
+    "name": "Sarnath",
+    "slug": "sarnath",
+    "aliases": [],
+    "placeType": "religious_site",
+    "coordinates": null,
+    "address": null,
+    "description": "A religious and archaeological destination north-east of Varanasi near the confluence of the Ganges and Varuna rivers, according to the district listing.",
+    "locality": "Sarnath",
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "openingHours": {},
+    "closedDays": [],
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "mixed",
+    "seasonalAvailability": [],
+    "officialUrl": "https://varanasi.nic.in/tourist-places/"
+  },
+  {
+    "id": "ganga-ghats-varanasi",
+    "destinationId": "varanasi-india",
+    "categoryIds": ["spiritual", "heritage", "water"],
+    "sourceRefs": ["up-district-varanasi-tourist-places"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "District Varanasi, Government of Uttar Pradesh",
+      "providerRecordId": "Ganga Ghat tourist-place entry",
+      "sourceUrl": "https://varanasi.nic.in/tourist-places/",
+      "license": "Factual information attributed; reuse terms have not been reviewed.",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "fetchedAt": "2026-12-12T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-12",
+      "verificationNotes": [
+        "The source describes the ghats as riverfront steps along the Ganges. Individual ghat coordinates, schedules, and access details are not asserted."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-12",
+    "unavailableFields": [
+      "coordinates",
+      "address",
+      "locality",
+      "opening-hours",
+      "ticket-price",
+      "duration",
+      "best-visit-time",
+      "accessibility",
+      "family-suitability",
+      "photography-policy"
+    ],
+    "name": "Ganga Ghats",
+    "slug": "ganga-ghats",
+    "aliases": ["Varanasi Ghats"],
+    "placeType": "landmark",
+    "coordinates": null,
+    "address": null,
+    "description": "Riverfront steps along the banks of the Ganges in Varanasi, described by the District Varanasi Government tourist-place listing.",
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "openingHours": {},
+    "closedDays": [],
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "outdoor",
+    "seasonalAvailability": [],
+    "officialUrl": "https://varanasi.nic.in/tourist-places/"
+  },
+  {
+    "id": "sant-ravidas-temple-varanasi",
+    "destinationId": "varanasi-india",
+    "categoryIds": ["spiritual", "heritage"],
+    "sourceRefs": ["up-district-varanasi-tourist-places"],
+    "verificationStatus": "PROVIDER_SOURCED",
+    "provenance": {
+      "status": "PROVIDER_SOURCED",
+      "provider": "District Varanasi, Government of Uttar Pradesh",
+      "providerRecordId": "Saint Ravidas Temple tourist-place entry",
+      "sourceUrl": "https://varanasi.nic.in/tourist-places/",
+      "license": "Factual information attributed; reuse terms have not been reviewed.",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "fetchedAt": "2026-12-12T00:00:00+05:30",
+      "lastVerifiedAt": "2026-12-12",
+      "verificationNotes": [
+        "The district listing places the temple in the Seergoverdhan area near BHU. Exact coordinates, hours, admission, and access details are not asserted."
+      ]
+    },
+    "lastVerifiedAt": "2026-12-12",
+    "unavailableFields": [
+      "coordinates",
+      "address",
+      "opening-hours",
+      "ticket-price",
+      "duration",
+      "best-visit-time",
+      "accessibility",
+      "family-suitability",
+      "photography-policy"
+    ],
+    "name": "Saint Ravidas Temple",
+    "slug": "saint-ravidas-temple",
+    "aliases": ["Sant Ravidas Temple"],
+    "placeType": "religious_site",
+    "coordinates": null,
+    "address": null,
+    "description": "A temple in the Seergoverdhan area near Banaras Hindu University, as listed by the District Varanasi Government.",
+    "locality": "Seergoverdhan",
+    "ticketPrice": {
+      "amount": null,
+      "currency": "INR",
+      "status": "unavailable"
+    },
+    "durationMinutes": null,
+    "openingHours": {},
+    "closedDays": [],
+    "bestVisitTime": null,
+    "accessibility": [],
+    "familyFriendly": null,
+    "photographyAllowed": null,
+    "indoorOutdoor": "unknown",
+    "seasonalAvailability": [],
+    "officialUrl": "https://varanasi.nic.in/tourist-places/"
+  }
+]

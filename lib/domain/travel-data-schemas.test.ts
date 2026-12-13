@@ -73,7 +73,7 @@ describe("canonical travel data contracts", () => {
     ).toEqual({ latitude: 4.1755, longitude: 73.5093 });
     expect(
       catalog.destinations.filter(({ status }) => status === "NEEDS_REVIEW"),
-    ).toHaveLength(40);
+    ).toHaveLength(39);
     expect(
       travelDestinationCatalogSchema.safeParse({
         version: "1",
@@ -344,7 +344,11 @@ describe("canonical travel data contracts", () => {
       ).toBe(true);
       expect(manifest.readiness.planner).toBe("not_ready");
       expect(manifest.readiness.attractions).toBe(
-        destination.id === "jaipur-in" ? "pass" : "fail",
+        destination.id === "jaipur-in"
+          ? "pass"
+          : destination.id === "varanasi-india"
+            ? "partial"
+            : "fail",
       );
       expect(manifest.readiness).toHaveProperty("restaurants");
       expect(manifest.readiness).toHaveProperty("images");
@@ -353,7 +357,13 @@ describe("canonical travel data contracts", () => {
       expect(manifest.datasets.travelGuide.sourceCoverage, destination.id).toBe(
         guide.sourceRefs.length ? "sourced" : "none",
       );
-      if (guide.verificationStatus === "UNAVAILABLE")
+      if (
+        guide.verificationStatus === "UNAVAILABLE" &&
+        Object.entries(manifest.recordCounts).every(
+          ([key, count]) =>
+            key === "destination" || key === "travelGuide" || count === 0,
+        )
+      )
         expect(manifest.coverageStatus, destination.id).toBe("not_started");
       for (const [type, file] of Object.entries({
         places: "places.json",
@@ -396,7 +406,7 @@ describe("canonical travel data contracts", () => {
     expect(report).toContain(
       "AI-generated description is never counted as evidence",
     );
-    expect(report).toContain("40 legacy destination coordinates");
+    expect(report).toContain("absent facts are not filled with guesses");
     expect(report).toContain("## Phase 2 Jaipur compatibility files");
     expect(report).toContain("| places | 4 | 4 | yes |");
     expect(report).toContain("| restaurants | 0 (INCOMPLETE) | 0 | yes |");

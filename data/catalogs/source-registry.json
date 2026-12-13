@@ -467,6 +467,48 @@
       "storagePolicy": "Use image URL with author attribution and a link to the CC BY-SA 4.0 license; retain the share-alike terms.",
       "currentUse": "used",
       "lastCheckedAt": "2026-12-05"
+    },
+    {
+      "id": "up-district-varanasi-tourism",
+      "name": "District Varanasi Government tourism page",
+      "url": "https://varanasi.nic.in/tourism/",
+      "owner": "District Varanasi, Government of Uttar Pradesh",
+      "dataTypes": ["destination identity", "tourism context"],
+      "licenseStatus": "terms_unclear",
+      "license": "Government page used for attributed factual fields. Reuse and storage terms have not been reviewed.",
+      "termsUrl": "https://varanasi.nic.in/",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "storagePolicy": "Store short factual identity and location fields with attribution. Do not copy prose or imagery. Exclude from RAG until terms review.",
+      "currentUse": "used",
+      "lastCheckedAt": "2026-12-12"
+    },
+    {
+      "id": "up-district-varanasi-tourist-places",
+      "name": "District Varanasi Government tourist places",
+      "url": "https://varanasi.nic.in/tourist-places/",
+      "owner": "District Varanasi, Government of Uttar Pradesh",
+      "dataTypes": ["attraction names", "attraction factual summaries"],
+      "licenseStatus": "terms_unclear",
+      "license": "Government page used for short independently phrased factual fields with attribution. Reuse and storage terms have not been reviewed.",
+      "termsUrl": "https://varanasi.nic.in/",
+      "attribution": "District Varanasi, Government of Uttar Pradesh",
+      "storagePolicy": "Store short factual names and summaries with attribution. Do not copy prose or imagery. Exclude from RAG until terms review.",
+      "currentUse": "used",
+      "lastCheckedAt": "2026-12-12"
+    },
+    {
+      "id": "kashi-vishwanath-temple-official",
+      "name": "Shri Kashi Vishwanath Temple official website",
+      "url": "https://www.shrikashivwanath.org/",
+      "owner": "Shri Kashi Vishwanath Temple Trust",
+      "dataTypes": ["official temple website"],
+      "licenseStatus": "terms_unclear",
+      "license": "Official destination link listed by the Uttar Pradesh Department of Religious Affairs; website content reuse terms have not been reviewed.",
+      "termsUrl": null,
+      "attribution": "Shri Kashi Vishwanath Temple Trust",
+      "storagePolicy": "Store the official URL as a reference only. Do not copy page content or imagery. Exclude from RAG until terms review.",
+      "currentUse": "used",
+      "lastCheckedAt": "2026-12-12"
     }
   ]
 }

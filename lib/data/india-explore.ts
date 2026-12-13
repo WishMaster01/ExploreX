@@ -1,10 +1,8 @@
 import rawTaxonomy from "../../data/catalogs/travel-taxonomy.json";
-import rawPlaces from "../../data/destinations/jaipur-in/places.json";
-import rawDestination from "../../data/destinations/jaipur-in/destination.json";
 import {
-  travelDestinationSchema,
-  travelPlaceSchema,
   travelTaxonomySchema,
+  type TravelDestination,
+  type TravelPlace,
 } from "@/lib/domain/travel-data-schemas";
 
 export type ExploreCategory = {
@@ -15,8 +13,6 @@ export type ExploreCategory = {
 };
 
 export const exploreTaxonomy = travelTaxonomySchema.parse(rawTaxonomy);
-const jaipurPlaces = travelPlaceSchema.array().parse(rawPlaces);
-const jaipurDestination = travelDestinationSchema.parse(rawDestination);
 
 const categoryIndex: ExploreCategory[] = exploreTaxonomy.categories.map(
   (item) => ({
@@ -44,14 +40,20 @@ export function findExploreCategory(id: string) {
   return exploreCategories.find((category) => category.id === id) ?? null;
 }
 
-export function getJaipurCategoryPlaces(category: ExploreCategory) {
-  return jaipurPlaces.filter((place) =>
+export function getDestinationCategoryPlaces(
+  places: TravelPlace[],
+  category: ExploreCategory,
+) {
+  return places.filter((place) =>
     place.categoryIds.some((id) => category.matchingCategoryIds.includes(id)),
   );
 }
 
-export function hasJaipurCategory(category: ExploreCategory) {
-  return jaipurDestination.categoryIds.some((id) =>
+export function destinationHasCategory(
+  destination: TravelDestination,
+  category: ExploreCategory,
+) {
+  return destination.categoryIds.some((id) =>
     category.matchingCategoryIds.includes(id),
   );
 }
