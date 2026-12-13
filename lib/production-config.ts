@@ -4,7 +4,9 @@ const criticalSecrets = ["DATABASE_URL", "DIRECT_URL", "ARCJET_KEY"] as const;
 
 function looksPlaceholder(value: string | undefined) {
   const normalized = value?.trim();
-  return !normalized || /your_|example|placeholder|replace_me/i.test(normalized);
+  return (
+    !normalized || /your_|example|placeholder|replace_me/i.test(normalized)
+  );
 }
 
 function isDatabaseUrl(value: string | undefined) {
@@ -46,7 +48,10 @@ export function missingProductionConfiguration(env: Environment) {
     missing.push("NEXT_PUBLIC_APP_URL");
   }
 
-  if (!env.CLERK_SECRET_KEY?.startsWith("sk_live_") || looksPlaceholder(env.CLERK_SECRET_KEY)) {
+  if (
+    !env.CLERK_SECRET_KEY?.startsWith("sk_live_") ||
+    looksPlaceholder(env.CLERK_SECRET_KEY)
+  ) {
     missing.push("CLERK_SECRET_KEY");
   }
   if (
@@ -55,13 +60,23 @@ export function missingProductionConfiguration(env: Environment) {
   ) {
     missing.push("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY");
   }
-  if (env.TRAVEL_ADAPTER_MODE === "mock") missing.push("TRAVEL_ADAPTER_MODE (must not be mock)");
+  if (env.TRAVEL_ADAPTER_MODE === "mock")
+    missing.push("TRAVEL_ADAPTER_MODE (must not be mock)");
+  if (env.REDIS_URL) {
+    try {
+      if (new URL(env.REDIS_URL).protocol !== "rediss:")
+        missing.push("REDIS_URL (production Redis must use rediss://)");
+    } catch {
+      missing.push("REDIS_URL");
+    }
+  }
 
   const provider = env.AI_AGENT_PROVIDER ?? "openrouter";
   if (provider !== "gemini" && provider !== "openrouter") {
     missing.push("AI_AGENT_PROVIDER");
   }
-  const selectedKey = provider === "gemini" ? "GEMINI_API_KEY" : "OPENROUTER_API_KEY";
+  const selectedKey =
+    provider === "gemini" ? "GEMINI_API_KEY" : "OPENROUTER_API_KEY";
   if (looksPlaceholder(env[selectedKey])) missing.push(selectedKey);
   return [...new Set(missing)];
 }

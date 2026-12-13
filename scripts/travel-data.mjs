@@ -2,6 +2,10 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import pg from "pg";
 import {
+  closeRedis,
+  invalidateDestinationCaches,
+} from "../lib/infrastructure/redis.ts";
+import {
   applyTravelDataImportPlan,
   createTravelDataImportPlan,
   findLikelyDuplicateNames,
@@ -1274,6 +1278,8 @@ if (command === "manifest") {
       } finally {
         await client.end();
       }
+      await invalidateDestinationCaches();
+      await closeRedis();
     } else {
       console.log(
         `Dry run only: ${importPlan.length} datasets validated; no database writes performed. Add --apply to upsert into site_datasets.`,

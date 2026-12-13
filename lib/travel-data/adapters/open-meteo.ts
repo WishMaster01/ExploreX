@@ -9,6 +9,7 @@ import type {
   WeatherProvider,
 } from "@/lib/travel-data/ports";
 import { APP_CONFIG } from "@/lib/config";
+import { getSharedCache } from "@/lib/infrastructure/redis";
 import {
   requestProviderJson,
   parseProviderResponse,
@@ -76,6 +77,22 @@ export class OpenMeteoWeatherAdapter implements WeatherProvider {
         "VALIDATION_ERROR",
         "Forecast days must be between 1 and 16",
       );
+    const cache = await getSharedCache();
+    const cacheKey = JSON.stringify({
+      latitude: input.coordinates.latitude.toFixed(4),
+      longitude: input.coordinates.longitude.toFixed(4),
+      timeZone: input.timeZone ?? "auto",
+      forecastDays: input.forecastDays ?? 7,
+      startDate: input.startDate ?? null,
+      endDate: input.endDate ?? null,
+      provider: this.options.customerEndpoint ? "customer" : "free",
+    });
+    const cached = await cache.get<ProviderResult<WeatherObservation | null>>(
+      "weather",
+      cacheKey,
+      "open-meteo-v1",
+    );
+    if (cached) return cached;
     const url = new URL(
       this.options.customerEndpoint
         ? "https://customer-api.open-meteo.com/v1/forecast"
@@ -151,7 +168,7 @@ export class OpenMeteoWeatherAdapter implements WeatherProvider {
           : "Development/non-commercial Open-Meteo free endpoint; not for commercial production use.",
       } satisfies SourceMetadata,
     });
-    return {
+    const result: ProviderResult<WeatherObservation | null> = {
       items,
       source: {
         status: "PROVIDER_SOURCED",
@@ -162,6 +179,9 @@ export class OpenMeteoWeatherAdapter implements WeatherProvider {
         attribution: "Weather data by Open-Meteo (CC BY 4.0)",
       },
     };
+    // Keep the provider's original retrievedAt. Cache age never refreshes evidence.
+    await cache.set("weather", cacheKey, "open-meteo-v1", result, 300);
+    return result;
   }
 }
 

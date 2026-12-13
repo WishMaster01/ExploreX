@@ -7,6 +7,10 @@ import { prisma } from "@/lib/db";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
 import { serverLogger } from "@/lib/observability/server-logger";
+import {
+  cacheMetricsSnapshot,
+  checkRedisHealth,
+} from "@/lib/infrastructure/redis";
 import "server-only";
 
 async function handleGet(request: Request) {
@@ -120,6 +124,11 @@ async function handleGet(request: Request) {
         count: event._count._all,
       })),
       popularDestinations,
+      cache: {
+        scope: "this application instance",
+        ...cacheMetricsSnapshot(),
+        redis: await checkRedisHealth({ includeServerStats: true }),
+      },
     });
   } catch (error) {
     return serverError(error, "Error fetching admin analytics");

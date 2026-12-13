@@ -3,6 +3,11 @@ import { z } from "zod";
 const serverEnvironmentSchema = z.object({
   DATABASE_URL: z.string().url().optional(),
   DIRECT_URL: z.string().url().optional(),
+  REDIS_URL: z
+    .string()
+    .url()
+    .refine((value) => ["redis:", "rediss:"].includes(new URL(value).protocol))
+    .optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
   AI_AGENT_PROVIDER: z.enum(["openrouter", "gemini"]).default("openrouter"),

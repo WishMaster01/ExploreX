@@ -4,6 +4,7 @@ import { probeDatabase } from "@/lib/health/database-probe";
 import { serverLogger } from "@/lib/observability/server-logger";
 import { requestIdFrom } from "@/lib/observability/request-metrics";
 import "server-only";
+import { checkRedisHealth } from "@/lib/infrastructure/redis";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,8 +23,25 @@ async function __route_GET(request: Request) {
   });
   try {
     await Promise.race([probeDatabase(), probe]);
+    let redisTimer: ReturnType<typeof setTimeout> | undefined;
+    const redis = await Promise.race([
+      checkRedisHealth(),
+      new Promise<Awaited<ReturnType<typeof checkRedisHealth>>>((resolve) => {
+        redisTimer = setTimeout(
+          () => resolve({ status: "unavailable", latencyMs: 250 }),
+          250,
+        );
+      }),
+    ]);
+    if (redisTimer) clearTimeout(redisTimer);
     return NextResponse.json(
-      { status: "ready", dependencies: { database: "ok" } },
+      {
+        status: "ready",
+        dependencies: {
+          database: "ok",
+          redisCache: redis.status,
+        },
+      },
       {
         headers: {
           "Cache-Control": "no-store",

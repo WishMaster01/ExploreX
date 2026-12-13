@@ -10,6 +10,7 @@ import { parseDestinationSearchQuery } from "@/lib/domain/schemas";
 import "server-only";
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
 import { serverLogger } from "@/lib/observability/server-logger";
+import { getSharedCache } from "@/lib/infrastructure/redis";
 
 const destinationCache = new LruTtlCache<typeof DESTINATIONS>(
   APP_CONFIG.cache.destinationEntries,
@@ -44,6 +45,20 @@ async function handleGet(request: Request) {
   if (denied) return denied;
 
   const cacheKey = `${query.toLocaleLowerCase()}:${limit}`;
+  const sharedCache = await getSharedCache();
+  const distributed = await sharedCache.get<typeof DESTINATIONS>(
+    "destination-catalog",
+    cacheKey,
+    process.env.DESTINATION_DATA_VERSION ?? "1",
+  );
+  if (distributed) {
+    serverLogger.info("cache.destination.hit", {
+      cache: "destinations",
+      tier: "redis",
+      resultCount: distributed.length,
+    });
+    return apiOk({ suggestions: distributed });
+  }
   const cached = await destinationCache.get(cacheKey);
   if (cached) {
     serverLogger.info("cache.destination.hit", {
@@ -88,6 +103,13 @@ async function handleGet(request: Request) {
       matchScore: Math.round(matchScore * 1000) / 1000,
     }));
     await destinationCache.set(cacheKey, ranked);
+    await sharedCache.set(
+      "destination-catalog",
+      cacheKey,
+      process.env.DESTINATION_DATA_VERSION ?? "1",
+      ranked,
+      300,
+    );
     return apiOk({ suggestions: ranked });
   } catch {
     return apiError(

@@ -8,6 +8,10 @@ import {
 } from "../lib/rag/core.ts";
 import { requestEmbeddings } from "../lib/rag/embedding-client.ts";
 import {
+  closeRedis,
+  invalidateDestinationCaches,
+} from "../lib/infrastructure/redis.ts";
+import {
   curatedKnowledgeDocuments,
   isIndexableRagSource,
   ragSources,
@@ -286,7 +290,9 @@ async function main() {
   }
 
   summary.elapsedMs = Math.round(performance.now() - startedAt);
+  if (apply) await invalidateDestinationCaches();
   process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
+  if (apply) await closeRedis();
 }
 
 async function quarantine(pool, document, stage, errorCode, details) {

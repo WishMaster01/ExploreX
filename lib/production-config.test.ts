@@ -19,8 +19,12 @@ const validProductionEnvironment = {
 
 describe("production configuration", () => {
   it("accepts a complete HTTPS production configuration", () => {
-    expect(missingProductionConfiguration(validProductionEnvironment)).toEqual([]);
-    expect(() => assertProductionConfiguration(validProductionEnvironment)).not.toThrow();
+    expect(missingProductionConfiguration(validProductionEnvironment)).toEqual(
+      [],
+    );
+    expect(() =>
+      assertProductionConfiguration(validProductionEnvironment),
+    ).not.toThrow();
   });
 
   it("rejects missing and test-mode critical configuration without echoing values", () => {
@@ -55,7 +59,24 @@ describe("production configuration", () => {
     expect(missing).toContain("TRAVEL_ADAPTER_MODE (must not be mock)");
   });
 
+  it("requires TLS when Redis is configured for production", () => {
+    expect(
+      missingProductionConfiguration({
+        ...validProductionEnvironment,
+        REDIS_URL: "redis://redis.internal:6379",
+      }),
+    ).toContain("REDIS_URL (production Redis must use rediss://)");
+    expect(
+      missingProductionConfiguration({
+        ...validProductionEnvironment,
+        REDIS_URL: "rediss://redis.internal:6379",
+      }),
+    ).toEqual([]);
+  });
+
   it("does not gate local development", () => {
-    expect(missingProductionConfiguration({ NODE_ENV: "development" })).toEqual([]);
+    expect(missingProductionConfiguration({ NODE_ENV: "development" })).toEqual(
+      [],
+    );
   });
 });
