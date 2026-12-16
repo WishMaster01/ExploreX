@@ -123,10 +123,16 @@ export async function executeAgentPlannerGraph(input: {
 export async function runAgentTripPlanner(
   input: unknown,
   clerkUserId: string,
+  options: {
+    runId?: string;
+    taskAttemptOffset?: number;
+    signal?: AbortSignal;
+    onProgress?: (taskName: string, completed: number) => Promise<void>;
+  } = {},
 ): Promise<AgentPlannerResponse> {
   const request = agentPlannerRequestSchema.parse(input);
   const environment = getServerEnvironment();
-  const runId = randomUUID();
+  const runId = options.runId ?? randomUUID();
   const startedAtMs = Date.now();
   let localUser: { id: string } | null;
   try {
@@ -144,8 +150,9 @@ export async function runAgentTripPlanner(
       ? "gemini-2.5-flash"
       : "openai/gpt-4.1-mini");
   try {
-    await prisma.agentRun.create({
-      data: {
+    await prisma.agentRun.upsert({
+      where: { id: runId },
+      create: {
         id: runId,
         requestId: runId,
         schemaVersion: AGENT_PLANNER_SCHEMA_VERSION,
@@ -154,7 +161,16 @@ export async function runAgentTripPlanner(
         status: "running",
         provider: configuredProvider,
         model: configuredModel,
-        userId: localUser?.id,
+        userId: localUser?.id ?? null,
+      },
+      update: {
+        status: "running",
+        provider: configuredProvider,
+        model: configuredModel,
+        userId: localUser?.id ?? null,
+        finishedAt: null,
+        failureCode: null,
+        trace: [],
       },
     });
   } catch {
@@ -162,6 +178,10 @@ export async function runAgentTripPlanner(
   }
 
   const controller = new AbortController();
+  const propagateAbort = () => controller.abort();
+  if (options.signal?.aborted) controller.abort();
+  else
+    options.signal?.addEventListener("abort", propagateAbort, { once: true });
   const deadlineTimer = setTimeout(
     () => controller.abort(),
     environment.AI_AGENT_EXECUTION_BUDGET_MS,
@@ -171,6 +191,17 @@ export async function runAgentTripPlanner(
     controller.signal.addEventListener("abort", onAbort, { once: true });
   });
   const taskAttempts = new Map<string, number>();
+  const taskNames = [
+    "request_validation",
+    "preference_extraction",
+    "evidence_retrieval",
+    "candidate_generation",
+    "initial_plan",
+    "optimization",
+    "constraint_validation",
+    "explanation",
+    "final_response",
+  ];
   const travelProviders = getTravelProviderAdapters();
   const dependencies: AgentPlannerDependencies = {
     model: createAgentModelProvider(),
@@ -221,14 +252,23 @@ export async function runAgentTripPlanner(
     maxGraphSteps: environment.AI_AGENT_MAX_GRAPH_STEPS,
     signal: controller.signal,
     recordTask: async (task) => {
-      const attempt = taskAttempts.get(task.taskName) ?? 0;
-      taskAttempts.set(task.taskName, attempt + 1);
+      const attempt = (taskAttempts.get(task.taskName) ?? 0) + 1;
+      taskAttempts.set(task.taskName, attempt);
+      const persistedAttempt =
+        Math.max(0, options.taskAttemptOffset ?? 0) + attempt;
       const dbStarted = performance.now();
-      await prisma.agentTask.create({
-        data: {
+      await prisma.agentTask.upsert({
+        where: {
+          runId_taskName_attempt: {
+            runId: task.runId,
+            taskName: task.taskName,
+            attempt: persistedAttempt,
+          },
+        },
+        create: {
           runId: task.runId,
           taskName: task.taskName,
-          attempt: attempt + 1,
+          attempt: persistedAttempt,
           status: task.status,
           startedAt: new Date(Date.now() - task.latencyMs),
           finishedAt: new Date(),
@@ -239,7 +279,15 @@ export async function runAgentTripPlanner(
           outputTokens: task.metrics?.outputTokens,
           estimatedCostUsd: task.metrics?.estimatedCostUsd,
         },
+        update: {
+          status: task.status,
+          finishedAt: new Date(),
+          latencyMs: task.latencyMs,
+          failureCode: task.failureCode,
+        },
       });
+      const taskIndex = taskNames.indexOf(task.taskName) + 1;
+      if (taskIndex > 0) await options.onProgress?.(task.taskName, taskIndex);
       serverLogger.info("planner.phase.measurement", {
         runId: task.runId,
         phase: "database_agent_task_write",
@@ -322,6 +370,7 @@ export async function runAgentTripPlanner(
     });
   } finally {
     clearTimeout(deadlineTimer);
+    options.signal?.removeEventListener("abort", propagateAbort);
     if (!controller.signal.aborted) controller.abort();
   }
 }

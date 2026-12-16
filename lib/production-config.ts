@@ -1,6 +1,13 @@
 type Environment = Record<string, string | undefined>;
 
-const criticalSecrets = ["DATABASE_URL", "DIRECT_URL", "ARCJET_KEY"] as const;
+const criticalSecrets = [
+  "DATABASE_URL",
+  "DIRECT_URL",
+  "ARCJET_KEY",
+  "INNGEST_EVENT_KEY",
+  "INNGEST_SIGNING_KEY",
+  "INNGEST_DEV",
+] as const;
 
 function looksPlaceholder(value: string | undefined) {
   const normalized = value?.trim();
@@ -62,6 +69,10 @@ export function missingProductionConfiguration(env: Environment) {
   }
   if (env.TRAVEL_ADAPTER_MODE === "mock")
     missing.push("TRAVEL_ADAPTER_MODE (must not be mock)");
+  if (env.INNGEST_DEV === "1")
+    missing.push("INNGEST_DEV (must be disabled in production)");
+  if (env.INNGEST_DEV !== "0")
+    missing.push("INNGEST_DEV (set to 0 in production)");
   if (env.REDIS_URL) {
     try {
       if (new URL(env.REDIS_URL).protocol !== "rediss:")

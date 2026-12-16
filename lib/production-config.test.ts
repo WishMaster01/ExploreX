@@ -12,6 +12,9 @@ const validProductionEnvironment = {
   CLERK_SECRET_KEY: "sk_live_private",
   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: "pk_live_public",
   ARCJET_KEY: "ajkey_private",
+  INNGEST_EVENT_KEY: "evtkey-private",
+  INNGEST_SIGNING_KEY: "signkey-private",
+  INNGEST_DEV: "0",
   OPENROUTER_API_KEY: "sk-or-private",
   AI_AGENT_PROVIDER: "openrouter",
   TRAVEL_ADAPTER_MODE: "auto",
@@ -72,6 +75,16 @@ describe("production configuration", () => {
         REDIS_URL: "rediss://redis.internal:6379",
       }),
     ).toEqual([]);
+  });
+
+  it("requires Inngest signing and event keys for production jobs", () => {
+    const missing = missingProductionConfiguration({
+      ...validProductionEnvironment,
+      INNGEST_EVENT_KEY: "",
+      INNGEST_SIGNING_KEY: "",
+    });
+    expect(missing).toContain("INNGEST_EVENT_KEY");
+    expect(missing).toContain("INNGEST_SIGNING_KEY");
   });
 
   it("does not gate local development", () => {

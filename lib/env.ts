@@ -8,6 +8,15 @@ const serverEnvironmentSchema = z.object({
     .url()
     .refine((value) => ["redis:", "rediss:"].includes(new URL(value).protocol))
     .optional(),
+  INNGEST_EVENT_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  INNGEST_SIGNING_KEY: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.string().min(1).optional(),
+  ),
+  INNGEST_DEV: z.enum(["0", "1"]).optional(),
   OPENROUTER_API_KEY: z.string().min(1).optional(),
   GEMINI_API_KEY: z.string().min(1).optional(),
   AI_AGENT_PROVIDER: z.enum(["openrouter", "gemini"]).default("openrouter"),
@@ -79,6 +88,8 @@ const serverEnvironmentSchema = z.object({
     .enum(["auto", "disabled", "fixture", "google_places"])
     .default("auto"),
   ARCJET_KEY: z.string().min(1).optional(),
+  RESEND_API_KEY: z.string().min(1).optional(),
+  REMINDER_FROM_EMAIL: z.string().email().optional(),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
   OTEL_EXPORTER_OTLP_TOKEN: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(1).optional(),

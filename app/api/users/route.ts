@@ -1,11 +1,12 @@
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
-import { apiError, apiOk, serverError } from "@/lib/api";
+import { apiError, apiOk, readJson, serverError } from "@/lib/api";
 import { getOrCreateCurrentUser } from "@/lib/auth-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { userDtoSchema } from "@/lib/domain/schemas";
 import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
 import { serverLogger } from "@/lib/observability/server-logger";
+import { z } from "zod";
 import "server-only";
 
 function toUserDto(
@@ -130,8 +131,57 @@ export function POST(...args: Parameters<typeof __route_POST>) {
   );
 }
 
+const consentUpdateSchema = z
+  .object({ reminderEmailConsent: z.boolean() })
+  .strict();
+
+async function __route_PATCH(request: Request) {
+  try {
+    const user = await getOrCreateCurrentUser();
+    if (!user)
+      return apiError("Authentication is required", 401, "UNAUTHORIZED");
+    const denied = await enforceRateLimit(request, {
+      capacity: 20,
+      interval: 3600,
+      refillRate: 10,
+      userId: user.id,
+    });
+    if (denied) return denied;
+    const parsed = consentUpdateSchema.safeParse(await readJson(request));
+    if (!parsed.success)
+      return apiError(
+        "A valid reminder consent flag is required",
+        400,
+        "VALIDATION_ERROR",
+      );
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: {
+        reminderEmailConsent: parsed.data.reminderEmailConsent,
+        reminderEmailConsentAt: parsed.data.reminderEmailConsent
+          ? new Date()
+          : null,
+      },
+      select: { reminderEmailConsent: true, reminderEmailConsentAt: true },
+    });
+    return apiOk({
+      reminderEmailConsent: updated.reminderEmailConsent,
+      reminderEmailConsentAt:
+        updated.reminderEmailConsentAt?.toISOString() ?? null,
+    });
+  } catch (error) {
+    return serverError(error, "Unable to update reminder consent");
+  }
+}
+
 export function DELETE(request: Request) {
   return withRequestMetrics(request, "DELETE /api/users", () =>
     __route_DELETE(request),
+  );
+}
+
+export function PATCH(request: Request) {
+  return withRequestMetrics(request, "PATCH /api/users", () =>
+    __route_PATCH(request),
   );
 }

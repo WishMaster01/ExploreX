@@ -24,6 +24,14 @@ const nextConfig: NextConfig = {
       "./data/destinations/**/*",
       "./data/catalogs/*.json",
     ],
+    "/api/inngest": [
+      "./scripts/destination-engine.mjs",
+      "./scripts/ingest-travel-knowledge.mjs",
+      "./lib/rag/**/*.ts",
+      "./lib/domain/**/*.ts",
+      "./data/catalogs/*.json",
+      "./data/destinations/**/*",
+    ],
   },
   async headers() {
     return [

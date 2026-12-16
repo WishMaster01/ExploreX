@@ -48,11 +48,17 @@ const ChatBox = () => {
     DestinationSuggestion[]
   >([]);
   const [failedRequest, setFailedRequest] = useState(false);
+  const [jobProgress, setJobProgress] = useState<{
+    stage: string | null;
+    percentage: number | null;
+  }>({ stage: null, percentage: null });
 
   const { tripReady, setTripDetails, setTripLoading, scrollToItinerary } =
     useTripPlan();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const requestControllerRef = useRef<AbortController | null>(null);
+  const activeJobIdRef = useRef<string | null>(null);
+  const idempotencyKeyRef = useRef<string | null>(null);
   const seededDestinationRef = useRef(false);
 
   const scrollToBottom = () => {
@@ -149,6 +155,8 @@ const ChatBox = () => {
     };
 
     const nextMessages = retry ? messages : [...messages, newMessage];
+    if (isFinal && !idempotencyKeyRef.current)
+      idempotencyKeyRef.current = crypto.randomUUID();
     if (!retry) setMessages(nextMessages);
     setUserInput("");
     setFailedRequest(false);
@@ -165,22 +173,88 @@ const ChatBox = () => {
           messages: nextMessages,
           isFinal,
         },
-        { signal: controller.signal },
+        {
+          signal: controller.signal,
+          headers: isFinal
+            ? { "Idempotency-Key": idempotencyKeyRef.current }
+            : undefined,
+        },
       );
+
+      let responseData = result.data;
+      if (isFinal && typeof result.data?.jobId === "string") {
+        activeJobIdRef.current = result.data.jobId;
+        setJobProgress({ stage: "queued", percentage: 0 });
+        let job: Record<string, unknown> | null = null;
+        while (!controller.signal.aborted) {
+          const polled = await axios.get(
+            `/api/planner/jobs/${encodeURIComponent(result.data.jobId)}`,
+            { signal: controller.signal },
+          );
+          job = polled.data;
+          setJobProgress({
+            stage:
+              typeof job?.currentStage === "string" ? job.currentStage : null,
+            percentage:
+              typeof job?.progressPercent === "number"
+                ? job.progressPercent
+                : null,
+          });
+          if (
+            ["COMPLETED", "FAILED", "CANCELLED"].includes(String(job?.status))
+          )
+            break;
+          await new Promise<void>((resolve, reject) => {
+            const onAbort = () => {
+              window.clearTimeout(timer);
+              controller.signal.removeEventListener("abort", onAbort);
+              reject(new DOMException("Aborted", "AbortError"));
+            };
+            const timer = window.setTimeout(() => {
+              controller.signal.removeEventListener("abort", onAbort);
+              resolve();
+            }, 1_500);
+            controller.signal.addEventListener("abort", onAbort, {
+              once: true,
+            });
+          });
+        }
+        activeJobIdRef.current = null;
+        setJobProgress({ stage: null, percentage: null });
+        if (controller.signal.aborted) return;
+        if (job?.status === "COMPLETED") responseData = job.result;
+        else if (job?.status === "FAILED") {
+          idempotencyKeyRef.current = null;
+          throw new Error(
+            `Planner job failed (${String(job.failureCode ?? "UNKNOWN")})`,
+          );
+        } else if (job?.status === "CANCELLED") {
+          idempotencyKeyRef.current = null;
+          setTripLoading(false);
+          setMessages((prev) => [
+            ...prev,
+            {
+              role: "assistant",
+              content: "Itinerary generation was cancelled.",
+            },
+          ]);
+          return;
+        }
+      }
 
       let respText = "";
       let uiType = "default";
       let tripPlan: TripInfo | undefined;
       let evidenceSummary = "";
 
-      if (typeof result.data === "string") {
-        respText = result.data;
-      } else if (result.data) {
-        respText = result.data.resp || result.data.text || "";
-        uiType = result.data.ui || "default";
-        tripPlan = result.data.trip_plan;
-        if (Array.isArray(result.data.evidence)) {
-          evidenceSummary = result.data.evidence
+      if (typeof responseData === "string") {
+        respText = responseData;
+      } else if (responseData) {
+        respText = responseData.resp || responseData.text || "";
+        uiType = responseData.ui || "default";
+        tripPlan = responseData.trip_plan;
+        if (Array.isArray(responseData.evidence)) {
+          evidenceSummary = responseData.evidence
             .map(
               (source: {
                 title: string;
@@ -192,10 +266,10 @@ const ChatBox = () => {
             .join("\n");
         }
         if (
-          result.data.status === "insufficient_evidence" &&
-          result.data.uncertainty
+          responseData.status === "insufficient_evidence" &&
+          responseData.uncertainty
         ) {
-          const uncertainty = result.data.uncertainty;
+          const uncertainty = responseData.uncertainty;
           const missing = Array.isArray(uncertainty.missingEvidence)
             ? uncertainty.missingEvidence.join("; ")
             : "More verified destination details are needed.";
@@ -210,17 +284,17 @@ const ChatBox = () => {
           respText = `${uncertainty.reason}\n\nMissing evidence: ${missing}${sources ? `\n\nSources checked:\n${sources}` : ""}`;
         }
         if (
-          result.data.schemaVersion === "1.0" &&
-          result.data.status !== "ready"
+          responseData.schemaVersion === "1.0" &&
+          responseData.status !== "ready"
         ) {
-          const missing = Array.isArray(result.data.missingEvidence)
-            ? result.data.missingEvidence.join("; ")
+          const missing = Array.isArray(responseData.missingEvidence)
+            ? responseData.missingEvidence.join("; ")
             : "";
-          const validation = Array.isArray(result.data.validation?.errors)
-            ? result.data.validation.errors.join("; ")
+          const validation = Array.isArray(responseData.validation?.errors)
+            ? responseData.validation.errors.join("; ")
             : "";
           const reasons = [missing, validation].filter(Boolean).join("; ");
-          respText = `The planner could not produce a validated itinerary (${result.data.status.replaceAll("_", " ")}).${reasons ? ` ${reasons}` : " Please try again or adjust your trip preferences."}`;
+          respText = `The planner could not produce a validated itinerary (${responseData.status.replaceAll("_", " ")}).${reasons ? ` ${reasons}` : " Please try again or adjust your trip preferences."}`;
         }
       }
 
@@ -236,6 +310,7 @@ const ChatBox = () => {
       }
 
       if (isFinal && tripPlan) {
+        idempotencyKeyRef.current = null;
         const tripPlanWithImages = withGeneratedTripImages(tripPlan);
 
         setTripDetails(tripPlanWithImages);
@@ -251,6 +326,7 @@ const ChatBox = () => {
 
         setTimeout(() => scrollToItinerary(), 400);
       } else if (isFinal && !tripPlan) {
+        idempotencyKeyRef.current = null;
         setTripLoading(false);
         setMessages((prev) => [
           ...prev,
@@ -414,13 +490,23 @@ const ChatBox = () => {
               <AIThinking
                 message={
                   isFinal
-                    ? "Building and checking your itinerary…"
+                    ? jobProgress.stage
+                      ? `Itinerary: ${jobProgress.stage.replaceAll("_", " ")}${jobProgress.percentage !== null ? ` (${jobProgress.percentage}%)` : ""}…`
+                      : "Building and checking your itinerary…"
                     : "Thinking through your trip…"
                 }
               />
               <button
                 type="button"
-                onClick={() => requestControllerRef.current?.abort()}
+                onClick={() => {
+                  const jobId = activeJobIdRef.current;
+                  if (jobId)
+                    void axios
+                      .delete(`/api/planner/jobs/${encodeURIComponent(jobId)}`)
+                      .catch(() => undefined);
+                  if (jobId) idempotencyKeyRef.current = null;
+                  requestControllerRef.current?.abort();
+                }}
                 className="ml-12 inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-xs font-semibold text-slate-600 hover:bg-slate-100"
                 aria-label="Cancel request"
               >

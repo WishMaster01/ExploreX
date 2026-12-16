@@ -33,6 +33,28 @@ enum ReminderStatus {
   @@map("reminder_status")
 }
 
+enum BackgroundJobType {
+  ITINERARY_GENERATION
+  DESTINATION_INGESTION
+  REMINDER_DELIVERY
+  TRAVEL_PULSE_GENERATION
+  PROVIDER_REFRESH
+}
+
+enum BackgroundJobStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+  RETRYING
+  CANCELLED
+}
+
+enum JobOutboxStatus {
+  PENDING
+  PUBLISHED
+}
+
 enum SourceType {
   AI_GENERATED
   PROVIDER
@@ -82,6 +104,8 @@ model User {
   imageUrl     String?
   subscription String   @default("free")
   role         Role     @default(USER)
+  reminderEmailConsent   Boolean   @default(false)
+  reminderEmailConsentAt DateTime? @db.Timestamptz(3)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
@@ -98,6 +122,7 @@ model User {
   discoverySignals DiscoverySignal[]
   discoveryFeedback DiscoveryFeedback[]
   communityTripFeedback CommunityTripFeedback[]
+  backgroundJobs BackgroundJob[]
 
   @@map("users")
 }
@@ -330,6 +355,57 @@ model AgentTask {
   @@unique([runId, taskName, attempt])
   @@index([runId, startedAt])
   @@map("agent_tasks")
+}
+
+model BackgroundJob {
+  id               String             @id @default(uuid()) @db.Uuid
+  type             BackgroundJobType
+  status           BackgroundJobStatus @default(QUEUED)
+  idempotencyScope String             @db.VarChar(200)
+  idempotencyKey   String             @db.VarChar(128)
+  payload          Json               @db.JsonB
+  result           Json?              @db.JsonB
+  currentStage     String?            @db.VarChar(100)
+  progressPercent  Int?
+  attempt          Int                @default(0)
+  maxAttempts      Int                @default(3)
+  retryAt          DateTime?          @db.Timestamptz(3)
+  startedAt        DateTime?          @db.Timestamptz(3)
+  completedAt      DateTime?          @db.Timestamptz(3)
+  cancelledAt      DateTime?          @db.Timestamptz(3)
+  cancelRequestedAt DateTime?         @db.Timestamptz(3)
+  failureCode      String?            @db.VarChar(120)
+  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+
+  ownerId String?
+  owner   User?        @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  outbox  JobOutbox[]
+
+  @@unique([type, idempotencyScope, idempotencyKey])
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([status, retryAt, createdAt])
+  @@map("background_jobs")
+}
+
+model JobOutbox {
+  id             String          @id @default(uuid()) @db.Uuid
+  jobId          String          @db.Uuid
+  eventName      String          @db.VarChar(160)
+  payload        Json            @db.JsonB
+  status         JobOutboxStatus @default(PENDING)
+  attemptCount   Int             @default(0)
+  nextAttemptAt  DateTime        @default(now()) @db.Timestamptz(3)
+  leaseUntil     DateTime?       @db.Timestamptz(3)
+  publishedAt    DateTime?       @db.Timestamptz(3)
+  lastErrorCode  String?         @db.VarChar(120)
+  createdAt      DateTime        @default(now()) @db.Timestamptz(3)
+
+  job BackgroundJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@unique([jobId, eventName])
+  @@index([status, nextAttemptAt, leaseUntil, createdAt])
+  @@map("job_outbox")
 }
 
 model CityGuide {

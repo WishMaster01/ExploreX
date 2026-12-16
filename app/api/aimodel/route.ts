@@ -16,10 +16,14 @@ import { recordAiGeneration } from "@/lib/observability/ai-analytics";
 import { serverLogger } from "@/lib/observability/server-logger";
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { AgentRunPersistenceError } from "@/lib/agent-planner/graph";
+import { getOrCreateCurrentUser } from "@/lib/auth-user";
+import { createItineraryJobSchema } from "@/lib/jobs/contracts";
 import {
-  AgentRunPersistenceError,
-  runAgentTripPlanner,
-} from "@/lib/agent-planner/graph";
+  enqueueItineraryJob,
+  JobIdempotencyConflictError,
+} from "@/lib/jobs/repository";
+import { publishOutboxForJob } from "@/lib/jobs/outbox";
 import "server-only";
 
 const requestSchema = z
@@ -72,10 +76,43 @@ async function handlePost(request: Request) {
     });
     if (denied) return denied;
 
-    if (isFinal)
+    if (isFinal) {
+      const jobRequest = createItineraryJobSchema.safeParse({
+        type: "ITINERARY_GENERATION",
+        payload: { schemaVersion: "1.0", messages },
+      });
+      if (!jobRequest.success)
+        return apiError(
+          "A valid planning request is required",
+          400,
+          "VALIDATION_ERROR",
+        );
+      const idempotencyKey = request.headers.get("idempotency-key")?.trim();
+      if (!idempotencyKey || idempotencyKey.length > 128)
+        return apiError(
+          "A valid Idempotency-Key header is required",
+          400,
+          "VALIDATION_ERROR",
+        );
+      const user = await getOrCreateCurrentUser();
+      if (!user)
+        return apiError("A verified account is required", 403, "FORBIDDEN");
+      const { job } = await enqueueItineraryJob({
+        ownerId: user.id,
+        idempotencyKey,
+        payload: jobRequest.data.payload,
+      });
+      await publishOutboxForJob(job.id).catch(() => false);
       return apiOk(
-        await runAgentTripPlanner({ schemaVersion: "1.0", messages }, userId),
+        {
+          jobId: job.id,
+          status: job.status,
+          currentStage: job.currentStage,
+          progressPercent: job.progressPercent,
+        },
+        202,
       );
+    }
 
     const chat = await generateAiResponse({
       feature: "trip-chat",
@@ -89,6 +126,12 @@ async function handlePost(request: Request) {
     });
     return apiOk(chat.data);
   } catch (error) {
+    if (error instanceof JobIdempotencyConflictError)
+      return apiError(
+        "Idempotency-Key was already used for a different request",
+        409,
+        "CONFLICT",
+      );
     if (error instanceof AgentRunPersistenceError) {
       serverLogger.error("agent.run_persistence_failed", {
         reason: "database_unavailable",
