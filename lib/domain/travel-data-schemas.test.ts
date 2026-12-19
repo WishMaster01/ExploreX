@@ -250,6 +250,8 @@ describe("canonical travel data contracts", () => {
       venueRef: null,
       organizer: null,
       eventStatus: "dates_unconfirmed",
+      dateClassification: "variable_date",
+      occurrences: [],
     };
     expect(travelEventSchema.safeParse(event).success).toBe(true);
     expect(

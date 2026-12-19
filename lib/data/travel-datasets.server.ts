@@ -151,6 +151,12 @@ function validateDataset(
     validateSourceRefs(seasonal.sourceRefs, "Seasonal data");
     for (const season of seasonal.seasons)
       validateSourceRefs(season.sourceRefs, "Seasonal record");
+    for (const item of [
+      ...seasonal.climatePeriods,
+      ...seasonal.travelAdvisories,
+      ...seasonal.seasonalClosures,
+    ])
+      validateSourceRefs(item.sourceRefs, "Seasonal intelligence");
   }
   const recordCounts = {
     destination: 1,
@@ -182,6 +188,12 @@ function validateDataset(
     ...guideClaims.flatMap((claim) => claim.sourceRefs),
     ...(seasonal?.sourceRefs ?? []),
     ...(seasonal?.seasons.flatMap((season) => season.sourceRefs) ?? []),
+    ...(seasonal?.climatePeriods.flatMap((item) => item.sourceRefs) ?? []),
+    ...(seasonal?.travelAdvisories.flatMap((item) => item.sourceRefs) ?? []),
+    ...(seasonal?.seasonalClosures.flatMap((item) => item.sourceRefs) ?? []),
+    ...records.events.flatMap((event) =>
+      event.occurrences.flatMap((occurrence) => occurrence.sourceRefs),
+    ),
     ...images.flatMap((image) => image.sourceRefs),
   ]);
   if (

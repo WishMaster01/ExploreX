@@ -255,6 +255,7 @@ describe("universal destination contracts and validation", () => {
         coordinates: { latitude: 26.905, longitude: 75.81 },
         organizer: "Fixture Arts",
         eventStatus: "confirmed",
+        dateClassification: "one_time",
       }).success,
     ).toBe(true);
   });

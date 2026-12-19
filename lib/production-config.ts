@@ -73,6 +73,8 @@ export function missingProductionConfiguration(env: Environment) {
     missing.push("INNGEST_DEV (must be disabled in production)");
   if (env.INNGEST_DEV !== "0")
     missing.push("INNGEST_DEV (set to 0 in production)");
+  if (env.RESEND_API_KEY && looksPlaceholder(env.REMINDER_FROM_EMAIL))
+    missing.push("REMINDER_FROM_EMAIL (required when Resend is configured)");
   if (env.REDIS_URL) {
     try {
       if (new URL(env.REDIS_URL).protocol !== "rediss:")

@@ -1,6 +1,11 @@
 import { withRequestMetrics } from "@/lib/observability/request-metrics";
 import { apiError, apiOk, readJson, serverError } from "@/lib/api";
-import { ReminderStatus, ReminderType } from "@/lib/generated/prisma/client";
+import {
+  BackgroundJobStatus,
+  BackgroundJobType,
+  ReminderStatus,
+  ReminderType,
+} from "@/lib/generated/prisma/client";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { getOrCreateCurrentUser } from "@/lib/auth-user";
 import { prisma } from "@/lib/db";
@@ -184,14 +189,36 @@ async function __route_PATCH(request: Request) {
         "VALIDATION_ERROR",
       );
     const { id, status } = parsed.data;
-    const updated = await prisma.reminder.updateMany({
-      where: ownedReminderWhere(user.id, id),
-      data: {
-        status:
-          status === "cancelled"
-            ? ReminderStatus.CANCELLED
-            : ReminderStatus.COMPLETED,
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      const changed = await tx.reminder.updateMany({
+        where: ownedReminderWhere(user.id, id),
+        data: {
+          status:
+            status === "cancelled"
+              ? ReminderStatus.CANCELLED
+              : ReminderStatus.COMPLETED,
+          deliveryStatus: "CANCELLED",
+        },
+      });
+      if (changed.count)
+        await tx.backgroundJob.updateMany({
+          where: {
+            ownerId: user.id,
+            type: BackgroundJobType.REMINDER_DELIVERY,
+            status: {
+              in: [BackgroundJobStatus.QUEUED, BackgroundJobStatus.RETRYING],
+            },
+            payload: { path: ["reminderId"], equals: id },
+          },
+          data: {
+            status: BackgroundJobStatus.CANCELLED,
+            payload: Prisma.JsonNull,
+            currentStage: "cancelled",
+            completedAt: new Date(),
+            cancelledAt: new Date(),
+          },
+        });
+      return changed;
     });
     if (!updated.count) return apiError("Reminder not found", 404, "NOT_FOUND");
     return apiOk({ updated: true });

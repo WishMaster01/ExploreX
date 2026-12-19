@@ -441,7 +441,7 @@ function buildDestinationDocuments(
         sourceId: source.id,
         sourceDocumentId: `event:${event.id}:dates`,
         title: event.title,
-        content: `${event.description ?? event.title} Recurrence: ${event.recurrence ?? "unavailable"}. Published date ranges: ${event.recurrence ?? "unavailable"}. Exact current-year dates require confirmation from the official calendar.`,
+        content: `${event.description ?? event.title} Date classification: ${event.dateClassification}. Recurrence: ${event.recurrence ?? "unavailable"}. Officially published, year-specific occurrences: ${event.occurrences.map((occurrence) => `${occurrence.startsAt} through ${occurrence.endsAt} (${occurrence.verificationStatus}; checked ${occurrence.lastVerifiedAt})`).join("; ") || "none available"}. Do not infer dates for years without a published occurrence.`,
         destinationId: event.destinationId,
         categoryIds: event.categoryIds,
         factTypes: ["event_recurrence", "event_seasonality"],

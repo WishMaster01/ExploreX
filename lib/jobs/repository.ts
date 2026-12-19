@@ -7,6 +7,8 @@ import {
 } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { JOB_POLICIES, PermanentJobError } from "./contracts";
+import { isWithinQuietHours } from "./notification-preferences";
+import { InAppNotificationProvider } from "./notification-provider";
 
 export class JobIdempotencyConflictError extends Error {
   constructor() {
@@ -89,6 +91,168 @@ export async function enqueueItineraryJob(input: {
     }
     throw error;
   }
+}
+
+export async function enqueueDueReminderJobs(now = new Date(), limit = 100) {
+  const due = await prisma.reminder.findMany({
+    where: {
+      status: "SCHEDULED",
+      deliveryStatus: "PENDING",
+      remindAt: { lte: now },
+      user: {
+        notificationPreferences: { path: ["tripReminders"], equals: true },
+      },
+    },
+    orderBy: [{ remindAt: "asc" }, { id: "asc" }],
+    take: limit,
+    select: { id: true, userId: true },
+  });
+  let enqueued = 0;
+  for (const reminder of due) {
+    const result = await prisma.$transaction(async (tx) => {
+      const prefs = await tx.user.findUnique({
+        where: { id: reminder.userId },
+        select: { notificationPreferences: true },
+      });
+      const preferences = prefs?.notificationPreferences as {
+        emailChannel?: boolean;
+        inAppChannel?: boolean;
+        unsubscribed?: boolean;
+        quietHours?: { start: string; end: string; timeZone: string } | null;
+        frequencyLimitPerDay?: number;
+      } | null;
+      if (!preferences) return false;
+      const quiet = preferences?.quietHours;
+      const limit = preferences.frequencyLimitPerDay ?? 3;
+      const dayStart = new Date(now);
+      dayStart.setUTCHours(0, 0, 0, 0);
+      const sentToday = await tx.notification.count({
+        where: { userId: reminder.userId, createdAt: { gte: dayStart } },
+      });
+      const emailsToday = await tx.reminder.count({
+        where: {
+          userId: reminder.userId,
+          acceptedAt: { gte: dayStart },
+          deliveryStatus: { in: ["ACCEPTED", "SENT"] },
+        },
+      });
+      if (sentToday + emailsToday >= limit) return false;
+      if (quiet) {
+        if (isWithinQuietHours(now, quiet)) return false;
+      }
+      const reminderRecord = await tx.reminder.findUnique({
+        where: { id: reminder.id },
+        select: {
+          message: true,
+          tripId: true,
+          user: {
+            select: {
+              reminderEmailConsent: true,
+              reminderEmailConsentAt: true,
+            },
+          },
+        },
+      });
+      if (preferences.inAppChannel !== false) {
+        const provider = new InAppNotificationProvider({
+          createIfAbsent: async (notification) => {
+            await tx.notification.upsert({
+              where: {
+                userId_idempotencyKey: {
+                  userId: notification.userId,
+                  idempotencyKey: notification.idempotencyKey,
+                },
+              },
+              create: {
+                userId: notification.userId,
+                channel: "IN_APP",
+                type: notification.type,
+                title: notification.title,
+                body: notification.body,
+                idempotencyKey: notification.idempotencyKey,
+                payload: notification.payload,
+              },
+              update: {},
+            });
+          },
+        });
+        await provider.send({
+          userId: reminder.userId,
+          type: "TRIP_REMINDER",
+          title: "Trip reminder",
+          body:
+            reminderRecord?.message ?? "You have a scheduled trip reminder.",
+          payload: {
+            reminderId: reminder.id,
+            ...(reminderRecord?.tripId
+              ? { tripId: reminderRecord.tripId }
+              : {}),
+          },
+          idempotencyKey: `reminder:${reminder.id}:in-app`,
+        });
+      }
+      if (
+        !preferences.emailChannel ||
+        !reminderRecord?.user.reminderEmailConsent ||
+        !reminderRecord.user.reminderEmailConsentAt
+      ) {
+        await tx.reminder.updateMany({
+          where: { id: reminder.id, deliveryStatus: "PENDING" },
+          data: {
+            deliveryStatus:
+              preferences.inAppChannel === false ? "CANCELLED" : "SENT",
+            deliveredAt: preferences.inAppChannel === false ? null : now,
+          },
+        });
+        return true;
+      }
+      const id = randomUUID();
+      const existing = await tx.backgroundJob.findUnique({
+        where: {
+          type_idempotencyScope_idempotencyKey: {
+            type: BackgroundJobType.REMINDER_DELIVERY,
+            idempotencyScope: reminder.userId,
+            idempotencyKey: `reminder:${reminder.id}`,
+          },
+        },
+        select: { id: true },
+      });
+      if (existing) return false;
+      const changed = await tx.reminder.updateMany({
+        where: {
+          id: reminder.id,
+          status: "SCHEDULED",
+          deliveryStatus: "PENDING",
+          remindAt: { lte: now },
+        },
+        data: { deliveryStatus: "QUEUED" },
+      });
+      if (!changed.count) return false;
+      await tx.backgroundJob.create({
+        data: {
+          id,
+          type: BackgroundJobType.REMINDER_DELIVERY,
+          status: BackgroundJobStatus.QUEUED,
+          ownerId: reminder.userId,
+          idempotencyScope: reminder.userId,
+          idempotencyKey: `reminder:${reminder.id}`,
+          payload: { reminderId: reminder.id },
+          maxAttempts: 6,
+          currentStage: "queued",
+          progressPercent: 0,
+          outbox: {
+            create: {
+              eventName: "explorex/job.requested",
+              payload: { jobId: id, type: "REMINDER_DELIVERY" },
+            },
+          },
+        },
+      });
+      return true;
+    });
+    if (result) enqueued += 1;
+  }
+  return { scanned: due.length, enqueued };
 }
 
 export async function claimJob(jobId: string, type: BackgroundJobType) {

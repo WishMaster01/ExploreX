@@ -27,7 +27,9 @@ function makeReminder(
 function makeDeps(provider: ResendNotificationProvider | null = null) {
   return {
     provider,
-    markReminderCompleted: vi.fn(async () => {}),
+    confirmCurrentConsent: vi.fn(async () => true),
+    markReminderDelivered: vi.fn(async () => {}),
+    markReminderFailed: vi.fn(async () => {}),
     markJobCompleted: vi.fn(async () => {}),
     failJobPermanently: vi.fn(async () => {}),
     resetJobForRetry: vi.fn(async () => {}),
@@ -69,7 +71,7 @@ describe("reminder delivery with persisted consent and notification provider", (
       "job-1",
       "REMINDER_CONSENT_REQUIRED",
     );
-    expect(deps.markReminderCompleted).not.toHaveBeenCalled();
+    expect(deps.markReminderDelivered).not.toHaveBeenCalled();
   });
 
   it("fails closed when no notification provider is configured", async () => {
@@ -94,8 +96,8 @@ describe("reminder delivery with persisted consent and notification provider", (
     );
   });
 
-  it("delivers via ResendNotificationProvider when consent is persisted and marks reminder completed", async () => {
-    const fetcher = vi.fn(
+  it("delivers via ResendNotificationProvider when consent is persisted and stores delivery separately", async () => {
+    const fetcher = vi.fn<typeof fetch>(
       async () =>
         new Response(JSON.stringify({ id: "resend_msg_123" }), { status: 200 }),
     );
@@ -121,7 +123,13 @@ describe("reminder delivery with persisted consent and notification provider", (
     expect(result.receipt.provider).toBe("resend");
     expect(result.receipt.messageId).toBe("resend_msg_123");
     expect(fetcher).toHaveBeenCalledTimes(1);
-    expect(deps.markReminderCompleted).toHaveBeenCalledWith("rem_1");
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toMatchObject({
+      "Idempotency-Key": "reminder:rem_1",
+    });
+    expect(deps.markReminderDelivered).toHaveBeenCalledWith(
+      "rem_1",
+      result.receipt,
+    );
     expect(deps.markJobCompleted).toHaveBeenCalledWith("job-3", result.receipt);
   });
 
@@ -153,7 +161,7 @@ describe("reminder delivery with persisted consent and notification provider", (
       "job-4",
       "NOTIFICATION_PROVIDER_TRANSIENT",
     );
-    expect(deps.markReminderCompleted).not.toHaveBeenCalled();
+    expect(deps.markReminderDelivered).not.toHaveBeenCalled();
   });
 
   it("fails permanently if the provider rejects the delivery with 4xx", async () => {

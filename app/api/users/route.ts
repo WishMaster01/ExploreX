@@ -7,6 +7,12 @@ import { clerkClient } from "@clerk/nextjs/server";
 import { prisma } from "@/lib/db";
 import { serverLogger } from "@/lib/observability/server-logger";
 import { z } from "zod";
+import {
+  BackgroundJobStatus,
+  BackgroundJobType,
+  Prisma,
+  ReminderDeliveryStatus,
+} from "@/lib/generated/prisma/client";
 import "server-only";
 
 function toUserDto(
@@ -154,15 +160,62 @@ async function __route_PATCH(request: Request) {
         400,
         "VALIDATION_ERROR",
       );
-    const updated = await prisma.user.update({
-      where: { id: user.id },
-      data: {
-        reminderEmailConsent: parsed.data.reminderEmailConsent,
-        reminderEmailConsentAt: parsed.data.reminderEmailConsent
-          ? new Date()
-          : null,
-      },
-      select: { reminderEmailConsent: true, reminderEmailConsentAt: true },
+    if (parsed.data.reminderEmailConsent) {
+      const preferences = await prisma.user.findUnique({
+        where: { id: user.id },
+        select: { notificationPreferences: true },
+      });
+      const current = preferences?.notificationPreferences as {
+        tripReminders?: boolean;
+        emailChannel?: boolean;
+      } | null;
+      if (!current?.tripReminders || !current.emailChannel)
+        return apiError(
+          "Enable trip reminders and email notifications before consenting to reminder email",
+          409,
+          "CONFLICT",
+        );
+    }
+    const updated = await prisma.$transaction(async (tx) => {
+      const result = await tx.user.update({
+        where: { id: user.id },
+        data: {
+          reminderEmailConsent: parsed.data.reminderEmailConsent,
+          reminderEmailConsentAt: parsed.data.reminderEmailConsent
+            ? new Date()
+            : null,
+        },
+        select: { reminderEmailConsent: true, reminderEmailConsentAt: true },
+      });
+      if (!parsed.data.reminderEmailConsent) {
+        await tx.backgroundJob.updateMany({
+          where: {
+            ownerId: user.id,
+            type: BackgroundJobType.REMINDER_DELIVERY,
+            status: {
+              in: [BackgroundJobStatus.QUEUED, BackgroundJobStatus.RETRYING],
+            },
+          },
+          data: {
+            status: BackgroundJobStatus.CANCELLED,
+            payload: Prisma.JsonNull,
+            currentStage: "cancelled",
+            completedAt: new Date(),
+            cancelledAt: new Date(),
+          },
+        });
+        await tx.reminder.updateMany({
+          where: {
+            userId: user.id,
+            deliveryStatus: ReminderDeliveryStatus.QUEUED,
+          },
+          data: {
+            deliveryStatus: ReminderDeliveryStatus.CANCELLED,
+            deliveryFailureCode: "REMINDER_CONSENT_WITHDRAWN",
+          },
+        });
+      }
+      return result;
     });
     return apiOk({
       reminderEmailConsent: updated.reminderEmailConsent,

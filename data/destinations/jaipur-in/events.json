@@ -22,6 +22,7 @@
     "title": "Gangaur Fair",
     "name": "Gangaur Fair",
     "eventType": "religious_festival",
+    "eventCategory": "spiritual",
     "description": "A Rajasthan festival observed in Jaipur; annual date varies. Check the current official calendar for dates and route details.",
     "startsAt": null,
     "endsAt": null,
@@ -29,7 +30,45 @@
     "venueRef": null,
     "organizer": "Department of Tourism, Government of Rajasthan",
     "eventStatus": "dates_unconfirmed",
-    "recurrence": "Annual; official calendar: 2026 Mar 21-22; 2027 Apr 9-10; 2028 Mar 28-29; 2029 Apr 16-17; 2030 Apr 5-6",
+    "dateClassification": "lunar_calendar",
+    "recurrence": "Annual; the lunar-calendar date varies by year. Only listed year-specific occurrences are confirmed.",
+    "occurrences": [
+      {
+        "startsAt": "2026-03-21T00:00:00+05:30",
+        "endsAt": "2026-03-22T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2027-04-09T00:00:00+05:30",
+        "endsAt": "2027-04-10T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2028-03-28T00:00:00+05:30",
+        "endsAt": "2028-03-29T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2029-04-16T00:00:00+05:30",
+        "endsAt": "2029-04-17T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2030-04-05T00:00:00+05:30",
+        "endsAt": "2030-04-06T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      }
+    ],
     "expectedSeason": "March-April (official calendar dates vary)",
     "officialUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf"
   },
@@ -56,6 +95,7 @@
     "title": "Teej Festival",
     "name": "Teej Festival",
     "eventType": "cultural_festival",
+    "eventCategory": "culture",
     "description": "A recurring Jaipur monsoon festival. Exact dates and procession details vary and must be checked against the current official notice.",
     "startsAt": null,
     "endsAt": null,
@@ -63,7 +103,45 @@
     "venueRef": null,
     "organizer": "Department of Tourism, Government of Rajasthan",
     "eventStatus": "dates_unconfirmed",
-    "recurrence": "Annual; official calendar: 2026 Aug 14-15; 2027 Aug 4-5; 2028 Jul 24-25; 2029 Aug 12-13; 2030 Aug 1-2",
+    "dateClassification": "lunar_calendar",
+    "recurrence": "Annual; the lunar-calendar date varies by year. Only listed year-specific occurrences are confirmed.",
+    "occurrences": [
+      {
+        "startsAt": "2026-08-14T00:00:00+05:30",
+        "endsAt": "2026-08-15T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2027-08-04T00:00:00+05:30",
+        "endsAt": "2027-08-05T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2028-07-24T00:00:00+05:30",
+        "endsAt": "2028-07-25T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2029-08-12T00:00:00+05:30",
+        "endsAt": "2029-08-13T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      },
+      {
+        "startsAt": "2030-08-01T00:00:00+05:30",
+        "endsAt": "2030-08-02T23:59:59+05:30",
+        "sourceRefs": ["rtdc-fairs-festivals-2024-2030"],
+        "verificationStatus": "PROVIDER_SOURCED",
+        "lastVerifiedAt": "2026-12-18"
+      }
+    ],
     "expectedSeason": "July-August; official year-specific calendar required",
     "officialUrl": "https://www.tourism.rajasthan.gov.in/content/dam/rajasthan-tourism/english/pdf/FairsandFestivals.pdf"
   }

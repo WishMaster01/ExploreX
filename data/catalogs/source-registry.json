@@ -156,6 +156,23 @@
       "lastCheckedAt": "2026-12-05"
     },
     {
+      "id": "imd-jaipur-climate",
+      "name": "India Meteorological Department Jaipur climate profile",
+      "url": "https://rmcnewdelhi.imd.gov.in/MET_CENTRES/MCJPR/jpr_upload/uploads/Jaipur-Climate.pdf",
+      "owner": "India Meteorological Department, Regional Meteorological Centre New Delhi",
+      "dataTypes": [
+        "Jaipur seasonal climate",
+        "seasonal rainfall and temperature context"
+      ],
+      "licenseStatus": "terms_unclear",
+      "license": "Government climate reference; short attributed factual seasonal summaries only.",
+      "termsUrl": null,
+      "attribution": "India Meteorological Department, Jaipur Climate profile",
+      "storagePolicy": "Short factual climate summaries with attribution; no copied narrative, forecast, or imagery.",
+      "currentUse": "used",
+      "lastCheckedAt": "2026-12-18"
+    },
+    {
       "id": "rajasthan-tourism-nahargarh",
       "name": "Rajasthan Tourism Nahargarh Fort page",
       "url": "https://www.tourism.rajasthan.gov.in/nahargarh-fort.html",

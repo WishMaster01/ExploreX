@@ -7,15 +7,23 @@ vi.mock("@/lib/rate-limit", () => ({
   enforceRateLimit: vi.fn().mockResolvedValue(null),
 }));
 vi.mock("@/lib/db", () => ({
-  prisma: {
-    reminder: {
-      updateMany: vi.fn(),
-      findMany: vi.fn(),
-      create: vi.fn(),
-      findUnique: vi.fn(),
-    },
-    trip: { findFirst: vi.fn() },
-  },
+  prisma: (() => {
+    const prisma = {
+      reminder: {
+        updateMany: vi.fn(),
+        findMany: vi.fn(),
+        create: vi.fn(),
+        findUnique: vi.fn(),
+      },
+      trip: { findFirst: vi.fn() },
+      backgroundJob: { updateMany: vi.fn() },
+      $transaction: vi.fn(),
+    };
+    prisma.$transaction.mockImplementation(async (operation) =>
+      operation(prisma),
+    );
+    return prisma;
+  })(),
 }));
 vi.mock("@/lib/observability/server-logger", () => ({
   serverLogger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -85,7 +93,9 @@ describe("reminder route ownership", () => {
 
   it("returns the prior reminder when a create is retried with the same key", async () => {
     const remindAt = new Date(Date.now() + 60_000);
-    vi.mocked(prisma.trip.findFirst).mockResolvedValue({ id: "trip-a" } as never);
+    vi.mocked(prisma.trip.findFirst).mockResolvedValue({
+      id: "trip-a",
+    } as never);
     vi.mocked(prisma.reminder.create).mockRejectedValue(
       new Prisma.PrismaClientKnownRequestError("duplicate key", {
         code: "P2002",
@@ -121,7 +131,10 @@ describe("reminder route ownership", () => {
     expect(prisma.reminder.findUnique).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
-          userId_idempotencyKey: { userId: "user-a", idempotencyKey: "retry-1" },
+          userId_idempotencyKey: {
+            userId: "user-a",
+            idempotencyKey: "retry-1",
+          },
         },
       }),
     );

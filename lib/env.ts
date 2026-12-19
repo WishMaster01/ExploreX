@@ -90,6 +90,8 @@ const serverEnvironmentSchema = z.object({
   ARCJET_KEY: z.string().min(1).optional(),
   RESEND_API_KEY: z.string().min(1).optional(),
   REMINDER_FROM_EMAIL: z.string().email().optional(),
+  RESEND_WEBHOOK_SECRET: z.string().min(1).optional(),
+  NOTIFICATION_UNSUBSCRIBE_SECRET: z.string().min(32).optional(),
   OTEL_EXPORTER_OTLP_ENDPOINT: z.string().url().optional(),
   OTEL_EXPORTER_OTLP_TOKEN: z.string().min(1).optional(),
   CRON_SECRET: z.string().min(1).optional(),

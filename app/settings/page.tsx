@@ -3,6 +3,8 @@ import { UserProfile } from "@clerk/nextjs";
 import { TravelPreferencesSettings } from "@/components/travel/TravelPreferencesSettings";
 import { AccountDeletion } from "./AccountDeletion";
 import { DataExportButton } from "./DataExportButton";
+import { NotificationCenter } from "@/components/notifications/NotificationCenter";
+import { NotificationPreferencesForm } from "@/components/notifications/NotificationPreferencesForm";
 
 export const metadata: Metadata = {
   title: "Profile and settings | ExploreX",
@@ -16,8 +18,8 @@ export default function SettingsPage() {
         <p className="text-sm font-medium text-orange-200">Your account</p>
         <h1 className="mt-2 text-3xl font-semibold">Profile and settings</h1>
         <p className="mt-3 text-sm leading-6 text-slate-300">
-          Manage your account with Clerk and set private travel defaults for
-          this browser.
+          Manage your account, travel defaults, notification channels, and
+          consent.
         </p>
         <section className="mt-6 rounded-2xl border border-white/10 bg-slate-900 p-5">
           <h2 className="text-xl font-semibold">Your data</h2>
@@ -40,6 +42,10 @@ export default function SettingsPage() {
             <UserProfile />
           </section>
           <TravelPreferencesSettings />
+        </div>
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <NotificationPreferencesForm />
+          <NotificationCenter />
         </div>
       </div>
     </main>

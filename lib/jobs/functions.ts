@@ -27,6 +27,7 @@ import {
   finalizeCancelledJob,
   recordJobFailure,
   recoverAbandonedJobs,
+  enqueueDueReminderJobs,
   resetJobForRetry,
   updateJobProgress,
 } from "./repository";
@@ -229,10 +230,13 @@ export const backgroundJobMaintenanceFunction = inngest.createFunction(
     const recovered = await step.run("recover-abandoned-jobs", () =>
       recoverAbandonedJobs(),
     );
+    const reminders = await step.run("enqueue-due-reminders", () =>
+      enqueueDueReminderJobs(),
+    );
     const published = await step.run("relay-job-outbox", () =>
       relayPendingOutbox(50),
     );
-    return { recovered, ...published };
+    return { recovered, reminders, ...published };
   },
 );
 
@@ -400,13 +404,20 @@ export const reminderDeliveryFunction = inngest.createFunction(
               email: true,
               reminderEmailConsent: true,
               reminderEmailConsentAt: true,
+              notificationPreferences: true,
             },
           },
         },
       });
       if (!reminder) return null;
-      await prisma.backgroundJob.update({
-        where: { id: job.id },
+      const claimed = await prisma.backgroundJob.updateMany({
+        where: {
+          id: job.id,
+          status: {
+            in: [BackgroundJobStatus.QUEUED, BackgroundJobStatus.RETRYING],
+          },
+          attempt: { lt: job.maxAttempts },
+        },
         data: {
           status: BackgroundJobStatus.RUNNING,
           attempt: { increment: 1 },
@@ -414,6 +425,7 @@ export const reminderDeliveryFunction = inngest.createFunction(
           currentStage: "delivering_reminder",
         },
       });
+      if (!claimed.count) return null;
       return {
         jobId: job.id,
         attempt: job.attempt + 1,
@@ -423,6 +435,7 @@ export const reminderDeliveryFunction = inngest.createFunction(
           type: reminder.type,
           message: reminder.message,
           remindAt: reminder.remindAt.toISOString(),
+          timeZone: reminder.timeZone,
           status: reminder.status,
           user: {
             email: reminder.user.email,
@@ -454,10 +467,59 @@ export const reminderDeliveryFunction = inngest.createFunction(
         },
         {
           provider: getNotificationProvider(),
-          markReminderCompleted: async (reminderId) => {
+          confirmCurrentConsent: async (reminderId) => {
+            const current = await prisma.reminder.findUnique({
+              where: { id: reminderId },
+              select: {
+                status: true,
+                user: {
+                  select: {
+                    reminderEmailConsent: true,
+                    reminderEmailConsentAt: true,
+                    notificationPreferences: true,
+                  },
+                },
+              },
+            });
+            const prefs = current?.user.notificationPreferences as {
+              tripReminders?: boolean;
+              emailChannel?: boolean;
+              unsubscribed?: boolean;
+            } | null;
+            return Boolean(
+              current?.status === ReminderStatus.SCHEDULED &&
+              current.user.reminderEmailConsent &&
+              current.user.reminderEmailConsentAt &&
+              prefs?.tripReminders &&
+              prefs.emailChannel &&
+              !prefs.unsubscribed,
+            );
+          },
+          markReminderDelivered: async (reminderId, receipt) => {
             await prisma.reminder.updateMany({
-              where: { id: reminderId, status: ReminderStatus.SCHEDULED },
-              data: { status: ReminderStatus.COMPLETED },
+              where: {
+                id: reminderId,
+                status: ReminderStatus.SCHEDULED,
+                deliveryStatus: "QUEUED",
+              },
+              data: {
+                deliveryStatus: "ACCEPTED",
+                acceptedAt: new Date(receipt.acceptedAt),
+                emailProviderMessageId: receipt.messageId,
+                deliveryFailureCode: null,
+              },
+            });
+          },
+          markReminderFailed: async (reminderId, code, cancelled) => {
+            await prisma.reminder.updateMany({
+              where: {
+                id: reminderId,
+                deliveryStatus: { in: ["PENDING", "QUEUED"] },
+              },
+              data: {
+                deliveryStatus: cancelled ? "CANCELLED" : "FAILED",
+                deliveryFailureCode: code.slice(0, 120),
+              },
             });
           },
           markJobCompleted: async (jobId, receipt) => {

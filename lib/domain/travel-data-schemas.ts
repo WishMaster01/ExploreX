@@ -590,6 +590,7 @@ export const travelEventSchema = z
     title: z.string().trim().min(2).max(200),
     name: z.string().trim().min(2).max(200).optional(),
     eventType: z.string().trim().min(2).max(120).optional(),
+    eventCategory: slug.optional(),
     description: z.string().trim().max(2_000).optional(),
     startsAt: z.string().datetime({ offset: true }).nullable(),
     endsAt: z.string().datetime({ offset: true }).nullable(),
@@ -599,10 +600,33 @@ export const travelEventSchema = z
     eventStatus: z.enum([
       "confirmed",
       "dates_unconfirmed",
+      "announcement_unconfirmed",
       "cancelled",
       "past",
     ]),
+    dateClassification: z.enum([
+      "fixed_date",
+      "lunar_calendar",
+      "annual_recurring",
+      "variable_date",
+      "one_time",
+      "unconfirmed_announcement",
+    ]),
     recurrence: z.string().trim().max(300).nullable().optional(),
+    occurrences: z
+      .array(
+        z
+          .object({
+            startsAt: z.string().datetime({ offset: true }),
+            endsAt: z.string().datetime({ offset: true }),
+            sourceRefs: z.array(slug).min(1),
+            verificationStatus: z.enum(["VERIFIED", "PROVIDER_SOURCED"]),
+            lastVerifiedAt: z.string().date(),
+          })
+          .strict(),
+      )
+      .max(100)
+      .default([]),
     expectedSeason: z.string().trim().max(200).nullable().optional(),
     venue: z.string().trim().min(2).max(200).nullable().optional(),
     coordinates: coordinate.optional(),
@@ -640,6 +664,31 @@ export const travelEventSchema = z
         code: z.ZodIssueCode.custom,
         path: ["eventStatus"],
         message: "Confirmed events require verified start and end dates",
+      });
+    for (const [index, occurrence] of event.occurrences.entries()) {
+      if (Date.parse(occurrence.endsAt) < Date.parse(occurrence.startsAt))
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["occurrences", index, "endsAt"],
+          message: "Occurrence end precedes start",
+        });
+      if (
+        occurrence.sourceRefs.some(
+          (source) => !event.sourceRefs.includes(source),
+        )
+      )
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["occurrences", index, "sourceRefs"],
+          message:
+            "Occurrence sources must be included in the event source references",
+        });
+    }
+    if (event.eventStatus !== "confirmed" && event.startsAt)
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["startsAt"],
+        message: "Unconfirmed event records cannot assert an exact start date",
       });
   });
 
@@ -794,6 +843,51 @@ export const travelSeasonalSchema = z
           .strict(),
       )
       .max(12),
+    climatePeriods: z
+      .array(
+        z
+          .object({
+            id: slug,
+            months: z.array(z.string().trim().min(3).max(20)).min(1),
+            condition: z.string().trim().min(2).max(500),
+            sourceRefs: z.array(slug).min(1),
+            verificationStatus: z.enum(["VERIFIED", "PROVIDER_SOURCED"]),
+          })
+          .strict(),
+      )
+      .max(24)
+      .default([]),
+    travelAdvisories: z
+      .array(
+        z
+          .object({
+            id: slug,
+            text: z.string().trim().min(2).max(1000),
+            effectiveFrom: z.string().date().nullable(),
+            effectiveTo: z.string().date().nullable(),
+            sourceRefs: z.array(slug).min(1),
+            verificationStatus: z.enum(["VERIFIED", "PROVIDER_SOURCED"]),
+            lastVerifiedAt: z.string().date(),
+          })
+          .strict(),
+      )
+      .max(50)
+      .default([]),
+    seasonalClosures: z
+      .array(
+        z
+          .object({
+            id: slug,
+            subject: z.string().trim().min(2).max(200),
+            months: z.array(z.string().trim().min(3).max(20)).min(1),
+            sourceRefs: z.array(slug).min(1),
+            verificationStatus: z.enum(["VERIFIED", "PROVIDER_SOURCED"]),
+            lastVerifiedAt: z.string().date(),
+          })
+          .strict(),
+      )
+      .max(100)
+      .default([]),
     peakTourism: z
       .object({ status: z.literal("unavailable"), sourceRefs: z.array(slug) })
       .strict(),

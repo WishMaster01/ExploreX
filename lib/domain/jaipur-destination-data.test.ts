@@ -67,9 +67,13 @@ describe("Jaipur canonical destination pack", () => {
     expect(
       events.every((event) => event.eventStatus === "dates_unconfirmed"),
     ).toBe(true);
-    expect(events.every((event) => event.recurrence?.includes("2030"))).toBe(
-      true,
-    );
+    expect(
+      events.every((event) =>
+        event.occurrences.some((occurrence) =>
+          occurrence.startsAt.startsWith("2030-"),
+        ),
+      ),
+    ).toBe(true);
 
     const result = validateDestinationBundle({
       destinationId: "jaipur-in",

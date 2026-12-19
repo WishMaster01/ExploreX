@@ -40,6 +40,9 @@ async function persistedJaipurRows() {
       `data/destinations/${destinationId}/experiences.json`,
     ),
     events: await readDataset(`data/destinations/${destinationId}/events.json`),
+    seasonal: await readDataset(
+      `data/destinations/${destinationId}/seasonal.json`,
+    ),
     routes: await readDataset(`data/destinations/${destinationId}/routes.json`),
     images: await readDataset(`data/destinations/${destinationId}/images.json`),
     travelGuide: await readDataset(

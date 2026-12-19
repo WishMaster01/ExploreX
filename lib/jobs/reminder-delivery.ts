@@ -3,12 +3,14 @@ import type {
   NotificationProvider,
   ReminderDeliveryReceipt,
 } from "./notification-provider";
+import { renderReminderEmail } from "./reminder-email-template";
 
 export type ReminderDeliveryRecord = {
   id: string;
   type: string;
   message: string;
   remindAt: Date;
+  timeZone?: string;
   status: string;
   user: {
     email: string;
@@ -19,7 +21,16 @@ export type ReminderDeliveryRecord = {
 
 export type ReminderDeliveryDeps = {
   provider: NotificationProvider | null;
-  markReminderCompleted: (reminderId: string) => Promise<void>;
+  confirmCurrentConsent: (reminderId: string) => Promise<boolean>;
+  markReminderDelivered: (
+    reminderId: string,
+    receipt: ReminderDeliveryReceipt,
+  ) => Promise<void>;
+  markReminderFailed: (
+    reminderId: string,
+    code: string,
+    cancelled?: boolean,
+  ) => Promise<void>;
   markJobCompleted: (
     jobId: string,
     receipt: ReminderDeliveryReceipt,
@@ -42,6 +53,7 @@ export async function executeReminderDelivery(
   const now = input.now ?? new Date();
 
   if (reminder.status !== "SCHEDULED" || reminder.remindAt > now) {
+    await deps.markReminderFailed(reminder.id, "REMINDER_NOT_DUE", true);
     await deps.failJobPermanently(jobId, "REMINDER_NOT_DUE");
     throw new PermanentJobError(
       "REMINDER_NOT_DUE",
@@ -53,6 +65,11 @@ export async function executeReminderDelivery(
     !reminder.user.reminderEmailConsent ||
     !reminder.user.reminderEmailConsentAt
   ) {
+    await deps.markReminderFailed(
+      reminder.id,
+      "REMINDER_CONSENT_REQUIRED",
+      true,
+    );
     await deps.failJobPermanently(jobId, "REMINDER_CONSENT_REQUIRED");
     throw new PermanentJobError(
       "REMINDER_CONSENT_REQUIRED",
@@ -61,6 +78,7 @@ export async function executeReminderDelivery(
   }
 
   if (!deps.provider) {
+    await deps.markReminderFailed(reminder.id, "REMINDER_PROVIDER_UNAVAILABLE");
     await deps.failJobPermanently(jobId, "REMINDER_PROVIDER_UNAVAILABLE");
     throw new PermanentJobError(
       "REMINDER_PROVIDER_UNAVAILABLE",
@@ -69,17 +87,40 @@ export async function executeReminderDelivery(
   }
 
   try {
+    if (!(await deps.confirmCurrentConsent(reminder.id))) {
+      await deps.markReminderFailed(
+        reminder.id,
+        "REMINDER_CONSENT_WITHDRAWN",
+        true,
+      );
+      await deps.failJobPermanently(jobId, "REMINDER_CONSENT_WITHDRAWN");
+      throw new PermanentJobError(
+        "REMINDER_CONSENT_WITHDRAWN",
+        "Reminder delivery consent was withdrawn",
+      );
+    }
+    const template = renderReminderEmail({
+      type: reminder.type,
+      message: reminder.message,
+      remindAt: reminder.remindAt,
+      timeZone: reminder.timeZone ?? "UTC",
+    });
     const receipt = await deps.provider.sendReminderEmail({
       to: reminder.user.email,
-      subject: `ExploreX ${reminder.type.toLowerCase()} reminder`,
-      text: reminder.message,
+      ...template,
       idempotencyKey: `reminder:${reminder.id}`,
     });
-    await deps.markReminderCompleted(reminder.id);
+    await deps.markReminderDelivered(reminder.id, receipt);
     await deps.markJobCompleted(jobId, receipt);
     return { status: "completed", receipt };
   } catch (error) {
     if (error instanceof PermanentJobError) {
+      if (
+        error.code !== "REMINDER_CONSENT_REQUIRED" &&
+        error.code !== "REMINDER_CONSENT_WITHDRAWN" &&
+        error.code !== "REMINDER_NOT_DUE"
+      )
+        await deps.markReminderFailed(reminder.id, error.code);
       await deps.failJobPermanently(jobId, error.code);
       throw error;
     }
@@ -90,6 +131,7 @@ export async function executeReminderDelivery(
     if (attempt < maxAttempts) {
       await deps.resetJobForRetry(jobId, code);
     } else {
+      await deps.markReminderFailed(reminder.id, code);
       await deps.failJobPermanently(jobId, code);
     }
     throw error;

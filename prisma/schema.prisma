@@ -33,6 +33,21 @@ enum ReminderStatus {
   @@map("reminder_status")
 }
 
+enum ReminderDeliveryStatus {
+  PENDING
+  QUEUED
+  ACCEPTED
+  SENT
+  FAILED
+  CANCELLED
+}
+
+enum NotificationChannel {
+  IN_APP
+  EMAIL
+  PUSH
+}
+
 enum BackgroundJobType {
   ITINERARY_GENERATION
   DESTINATION_INGESTION
@@ -106,6 +121,7 @@ model User {
   role         Role     @default(USER)
   reminderEmailConsent   Boolean   @default(false)
   reminderEmailConsentAt DateTime? @db.Timestamptz(3)
+  notificationPreferences Json @default("{\"marketingConsent\":false,\"travelRecommendations\":false,\"festivalNotifications\":false,\"tripReminders\":true,\"emailChannel\":true,\"inAppChannel\":true,\"quietHours\":null,\"frequencyLimitPerDay\":3,\"unsubscribed\":false}") @db.JsonB
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 
@@ -123,6 +139,7 @@ model User {
   discoveryFeedback DiscoveryFeedback[]
   communityTripFeedback CommunityTripFeedback[]
   backgroundJobs BackgroundJob[]
+  notifications Notification[]
 
   @@map("users")
 }
@@ -275,6 +292,11 @@ model Reminder {
   remindAt       DateTime       @db.Timestamptz(3)
   timeZone       String         @default("UTC")
   status         ReminderStatus @default(SCHEDULED)
+  deliveryStatus ReminderDeliveryStatus @default(PENDING)
+  acceptedAt     DateTime? @db.Timestamptz(3)
+  deliveredAt    DateTime? @db.Timestamptz(3)
+  deliveryFailureCode String? @db.VarChar(120)
+  emailProviderMessageId String? @db.VarChar(200)
   createdAt      DateTime       @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
   idempotencyKey String?        @db.VarChar(128)
@@ -288,6 +310,31 @@ model Reminder {
   @@index([userId, status, remindAt])
   @@index([status, remindAt, id])
   @@map("reminders")
+}
+
+model Notification {
+  id             String @id @default(cuid())
+  channel        NotificationChannel
+  type           String @db.VarChar(80)
+  title          String @db.VarChar(180)
+  body           String @db.VarChar(1000)
+  payload        Json? @db.JsonB
+  idempotencyKey String @db.VarChar(180)
+  readAt         DateTime? @db.Timestamptz(3)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  userId         String
+  user           User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, channel, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model NotificationProviderEvent {
+  id String @id @db.VarChar(200)
+  type String @db.VarChar(80)
+  receivedAt DateTime @default(now()) @db.Timestamptz(3)
+  @@map("notification_provider_events")
 }
 
 model AnalyticsEvent {

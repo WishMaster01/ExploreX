@@ -622,6 +622,25 @@ for (const destination of validDestinationCatalog) {
         sourceReferences.add(sourceId);
       }
     }
+    for (const item of [
+      ...seasonal.climatePeriods,
+      ...seasonal.travelAdvisories,
+      ...seasonal.seasonalClosures,
+    ]) {
+      for (const sourceId of item.sourceRefs) {
+        if (!sourcesById.has(sourceId))
+          issues.push({
+            file: seasonalFile,
+            id: item.id,
+            path: "sourceRefs",
+            message: `Unknown source reference ${sourceId}`,
+          });
+        else {
+          usedSourceIds.add(sourceId);
+          sourceReferences.add(sourceId);
+        }
+      }
+    }
     addStatusCount(seasonal);
   }
   const localSourcesFile = `${directory}/sources.json`;

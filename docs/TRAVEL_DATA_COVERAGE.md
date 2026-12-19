@@ -1,6 +1,6 @@
 # Travel data coverage and audit
 
-Generated: 2026-12-12T18:12:53.574Z
+Generated: 2026-12-18T05:11:25.878Z
 
 Canonical destinations: **41**; physical destination folders: **41**; destination manifests: **41**.
 
@@ -21,7 +21,7 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 | taxonomy categories | 16 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | taxonomy subcategories | 17 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | taxonomy tags | 3 | N/A | N/A (editorial taxonomy) | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
-| source registry | 35 | N/A | 35/35 complete | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
+| source registry | 36 | N/A | 36/36 complete | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 | destination manifests | 41 | N/A | inherited from registry | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | 0 | 0 | 0 | 0 | 0 |
 
 
@@ -84,7 +84,7 @@ Empty entity datasets are INCOMPLETE, not evidence that no matching businesses o
 - Duplicate records: 0; duplicate detection covers stable IDs globally and normalized names within each entity dataset.
 - Records that need review or are unavailable: 80.
 - Stale verified records (older than 365 days): 0.
-- License, attribution, and storage policy fields are present in 35/35 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
+- License, attribution, and storage policy fields are present in 36/36 source-registry entries. Jaipur city-profile reuse terms remain explicitly unknown; source-specific restrictions and candidate-only status are described in the registry and [travel data policy](TRAVEL_DATA.md).
 - Canonical destination packs share the same schemas, manifest checks, and source policy. The per-destination inventory above reports each pack's verified and unavailable coverage. AI-generated records are not admitted as trusted evidence, and absent facts are not filled with guesses.
 - Phase 2 compatibility files under data/{places,restaurants,hotels,experiences,travel-guides}/jaipur.json remain separate from the canonical per-destination set. The legacy places file has four sourced-name records and the legacy guide is an editorial status summary; its PROVIDER_SOURCED/CURATED labels are not the canonical verification vocabulary. The legacy data/manifests/jaipur.json counts match those compatibility files.
 - Source URLs were not re-fetched during this local audit. Record lastVerifiedAt is therefore reported as stored, not independently confirmed during this run.

@@ -6,24 +6,68 @@ export type ReminderEmailInput = {
   to: string;
   subject: string;
   text: string;
+  html?: string;
   idempotencyKey: string;
 };
+
+export type NotificationChannel = "IN_APP" | "EMAIL" | "PUSH";
+export type InAppNotificationInput = {
+  userId: string;
+  title: string;
+  body: string;
+  type: string;
+  payload?: Record<string, string>;
+  idempotencyKey: string;
+};
+
+export interface NotificationChannelProvider<TInput = unknown> {
+  readonly name: string;
+  readonly channel: NotificationChannel;
+  send(input: TInput): Promise<ReminderDeliveryReceipt>;
+}
 
 export type ReminderDeliveryReceipt = {
   provider: string;
   messageId: string;
-  deliveredAt: string;
+  acceptedAt: string;
 };
 
-export interface NotificationProvider {
+export interface NotificationProvider extends NotificationChannelProvider<ReminderEmailInput> {
   readonly name: string;
+  readonly channel: "EMAIL";
+  send(input: ReminderEmailInput): Promise<ReminderDeliveryReceipt>;
   sendReminderEmail(
     input: ReminderEmailInput,
   ): Promise<ReminderDeliveryReceipt>;
 }
 
+export class InAppNotificationProvider implements NotificationChannelProvider<InAppNotificationInput> {
+  readonly name = "explorex-in-app";
+  readonly channel = "IN_APP" as const;
+
+  constructor(
+    private readonly store: {
+      createIfAbsent(input: InAppNotificationInput): Promise<void>;
+    },
+  ) {}
+
+  async send(input: InAppNotificationInput): Promise<ReminderDeliveryReceipt> {
+    await this.store.createIfAbsent(input);
+    return {
+      provider: this.name,
+      messageId: input.idempotencyKey,
+      acceptedAt: new Date().toISOString(),
+    };
+  }
+}
+
 export class ResendNotificationProvider implements NotificationProvider {
   readonly name = "resend";
+  readonly channel = "EMAIL" as const;
+
+  send(input: ReminderEmailInput) {
+    return this.sendReminderEmail(input);
+  }
 
   constructor(
     private readonly apiKey: string,
@@ -51,6 +95,7 @@ export class ResendNotificationProvider implements NotificationProvider {
             to: [input.to],
             subject: input.subject,
             text: input.text,
+            ...(input.html ? { html: input.html } : {}),
           }),
         },
         10_000,
@@ -80,7 +125,7 @@ export class ResendNotificationProvider implements NotificationProvider {
     return {
       provider: this.name,
       messageId: payload.id ?? input.idempotencyKey,
-      deliveredAt: new Date().toISOString(),
+      acceptedAt: new Date().toISOString(),
     };
   }
 }
