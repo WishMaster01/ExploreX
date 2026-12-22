@@ -32,6 +32,7 @@
     "destination:validate": "node --experimental-strip-types scripts/destination-engine.mjs validate",
     "destination:ingest": "node --experimental-strip-types scripts/destination-engine.mjs ingest",
     "destination:compare": "node --experimental-strip-types scripts/destination-engine.mjs compare",
+    "personalization:reembed": "node --experimental-strip-types scripts/reembed-personalization.mjs",
     "jaipur-data:report": "node --experimental-strip-types scripts/jaipur-data-report.mjs",
     "jaipur-data:enrich": "node --experimental-strip-types scripts/enrich-jaipur-verified-data.mjs",
     "travel-data:import": "node --experimental-strip-types scripts/travel-data.mjs import",

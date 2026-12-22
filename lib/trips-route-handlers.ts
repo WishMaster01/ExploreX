@@ -25,6 +25,7 @@ import {
 } from "@/lib/domain/schemas";
 import "server-only";
 import { ownedTripWhere } from "@/lib/domain/ownership";
+import { passiveTravelSignal } from "@/lib/domain/personalization";
 
 const tripSelect = {
   id: true,
@@ -422,6 +423,15 @@ export async function tripsPatch(request: Request) {
         "VALIDATION_ERROR",
       );
     const { id, isFavorite, viewed } = parsed.data;
+    const currentTrip =
+      isFavorite !== undefined
+        ? await prisma.trip.findFirst({
+            where: ownedTripWhere(user.id, id),
+            select: { isFavorite: true, plan: true },
+          })
+        : null;
+    if (isFavorite !== undefined && !currentTrip)
+      return apiError("Trip not found", 404, "NOT_FOUND");
     const updated = await prisma.trip.updateMany({
       where: { id, userId: user.id },
       data: {
@@ -430,6 +440,40 @@ export async function tripsPatch(request: Request) {
       },
     });
     if (!updated.count) return apiError("Trip not found", 404, "NOT_FOUND");
+    if (currentTrip && isFavorite !== undefined) {
+      if (!isFavorite) {
+        await prisma.personalizationSignal.deleteMany({
+          where: { userId: user.id, sourceTripId: id, source: "SAVED_TRIP" },
+        });
+      } else if (!currentTrip.isFavorite && currentTrip.plan) {
+        const savedPlan = savedTripSchema.safeParse(currentTrip.plan);
+        if (savedPlan.success) {
+          const signal = passiveTravelSignal("SAVED_TRIP");
+          const categories = [
+            ...new Set(
+              [
+                ...(savedPlan.data.interests ?? []),
+                ...(savedPlan.data.cuisine_preferences ?? []),
+              ]
+                .map((category) => category.trim().slice(0, 60))
+                .filter(Boolean),
+            ),
+          ].slice(0, 20);
+          if (categories.length)
+            await prisma.personalizationSignal.createMany({
+              data: categories.map((category) => ({
+                userId: user.id,
+                sourceTripId: id,
+                source: signal.source,
+                category,
+                polarity: signal.polarity,
+                confidence: signal.confidence,
+              })),
+              skipDuplicates: true,
+            });
+        }
+      }
+    }
     const trip = await prisma.trip.findFirst({
       where: ownedTripWhere(user.id, id),
       select: tripSelect,

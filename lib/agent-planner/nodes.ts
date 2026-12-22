@@ -19,6 +19,8 @@ import {
   weatherPlanningGuidance,
 } from "@/lib/travel-data/weather-guidance";
 import { rankCommunityEvidence } from "@/lib/community/planner-candidates";
+import { personalizationPreferenceScore } from "@/lib/domain/personalization";
+import type { PersonalizationProfile } from "@/lib/domain/personalization";
 import { serverLogger } from "@/lib/observability/server-logger";
 
 export type AgentTaskResult = {
@@ -42,6 +44,15 @@ export type AgentPlannerDependencies = {
     destinationId: string,
     interests: string[],
   ) => Promise<KnowledgeEvidence[]>;
+  getPersonalization?: (ownerId: string) => Promise<{
+    profile: PersonalizationProfile;
+    interests: string[];
+    positiveSignals: string[];
+    negativeSignals: string[];
+    pace: "relaxed" | "balanced" | "active";
+    dietaryPreferences: string[];
+    dislikes: string[];
+  }>;
   routing?: RoutingProvider;
   weather?: WeatherProvider;
   recordTask?: (task: AgentTaskResult) => Promise<void>;
@@ -217,8 +228,42 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           schema: extractedPreferencesSchema,
           signal: dependencies.signal,
         });
+        let preferences = generated.value;
+        if (state.ownerId && dependencies.getPersonalization) {
+          try {
+            const profile = await dependencies.getPersonalization(
+              state.ownerId,
+            );
+            const explicitTripInterests = preferences.interests.length > 0;
+            preferences = {
+              ...preferences,
+              interests: explicitTripInterests
+                ? preferences.interests
+                : [
+                    ...new Set([
+                      ...profile.interests,
+                      ...profile.positiveSignals,
+                    ]),
+                  ].slice(0, 12),
+              travel_style: preferences.travel_style ?? profile.pace,
+              food_preferences:
+                preferences.food_preferences ??
+                (profile.dietaryPreferences.join(", ") || undefined),
+              walking_tolerance:
+                preferences.walking_tolerance ??
+                (profile.pace === "relaxed"
+                  ? "low"
+                  : profile.pace === "active"
+                    ? "high"
+                    : "moderate"),
+            };
+          } catch {
+            // Profile retrieval is optional; explicitly requested trip details
+            // and the evidence gate remain authoritative.
+          }
+        }
         return {
-          preferences: generated.value,
+          preferences,
           failureCode: null,
           modelCalls: [...state.modelCalls, generated.metrics],
         };
@@ -282,6 +327,21 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
           item.destinationId === destination.id &&
           trustedStatuses.has(item.verificationStatus),
       );
+      let preferenceSignals = {
+        interests: [] as string[],
+        dislikes: [] as string[],
+      };
+      if (state.ownerId && dependencies.getPersonalization) {
+        try {
+          const profile = await dependencies.getPersonalization(state.ownerId);
+          preferenceSignals = {
+            interests: [...profile.interests, ...profile.positiveSignals],
+            dislikes: profile.dislikes,
+          };
+        } catch {
+          // Preference ranking is optional; evidence filtering stays unchanged.
+        }
+      }
       evidence.sort((left, right) => {
         const rank: Record<string, number> = {
           VERIFIED: 6,
@@ -291,7 +351,18 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         };
         return (
           (rank[right.verificationStatus] ?? -1) -
-            (rank[left.verificationStatus] ?? -1) || right.score - left.score
+            (rank[left.verificationStatus] ?? -1) ||
+          personalizationPreferenceScore(
+            right,
+            preferenceSignals.interests,
+            preferenceSignals.dislikes,
+          ) -
+            personalizationPreferenceScore(
+              left,
+              preferenceSignals.interests,
+              preferenceSignals.dislikes,
+            ) ||
+          right.score - left.score
         );
       });
       const assessment = assessPlannerEvidence(evidence);
@@ -819,7 +890,18 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
         }
       : undefined;
     const optimizerStarted = performance.now();
-    const optimized = optimizeTripPlan(weatherAdjustedPlan, roadMetrics);
+    let personalization: PersonalizationProfile | undefined;
+    if (state.ownerId && dependencies.getPersonalization) {
+      try {
+        personalization = (await dependencies.getPersonalization(state.ownerId))
+          .profile;
+      } catch {
+        personalization = undefined;
+      }
+    }
+    const optimized = optimizeTripPlan(weatherAdjustedPlan, roadMetrics, {
+      ...(personalization ? { personalization } : {}),
+    });
     serverLogger.info("planner.phase.measurement", {
       runId: state.runId,
       phase: "optimizer",
@@ -1169,10 +1251,23 @@ export function createPlannerNodes(dependencies: AgentPlannerDependencies) {
     },
   );
 
-  const explanation = wrapped("explanation", dependencies, (state) => {
+  const explanation = wrapped("explanation", dependencies, async (state) => {
     if (!state.plan) return { failureCode: "unsatisfied_constraints" };
     const decisionReasons = state.plan.optimization?.decision_reasons ?? [];
+    let personalizationReason: string[] = [];
+    if (state.ownerId && dependencies.getPersonalization) {
+      try {
+        const profile = await dependencies.getPersonalization(state.ownerId);
+        if (profile.interests.length || profile.positiveSignals.length)
+          personalizationReason = [
+            "Activity ordering reflects your saved travel themes and feedback.",
+          ];
+      } catch {
+        // Explanations do not depend on profile service availability.
+      }
+    }
     const warnings = [
+      ...personalizationReason,
       ...state.validation.warnings,
       ...(state.weather?.forecast?.flatMap((day) =>
         weatherPlanningGuidance({

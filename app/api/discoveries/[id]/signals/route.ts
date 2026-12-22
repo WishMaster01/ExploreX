@@ -8,6 +8,7 @@ import {
   DiscoveryModerationStatus,
   DiscoverySignalType,
 } from "@/lib/generated/prisma/client";
+import { passiveTravelSignal } from "@/lib/domain/personalization";
 import { z } from "zod";
 import "server-only";
 
@@ -51,21 +52,55 @@ async function __route_POST(
       );
     const discovery = await prisma.communityDiscovery.findFirst({
       where: { id, moderationStatus: DiscoveryModerationStatus.APPROVED },
-      select: { id: true },
+      select: { id: true, category: true },
     });
     if (!discovery) return apiError("Discovery not found", 404, "NOT_FOUND");
     const { action, reason } = parsed.data;
     if (action === "save" || action === "unsave") {
-      if (action === "save")
+      if (action === "save") {
         await prisma.savedDiscovery.upsert({
           where: { userId_discoveryId: { userId: user.id, discoveryId: id } },
           update: {},
           create: { userId: user.id, discoveryId: id },
         });
-      else
+        const signal = passiveTravelSignal("COMMUNITY_SAVED");
+        const priorSignal = await prisma.personalizationSignal.findFirst({
+          where: {
+            userId: user.id,
+            source: signal.source,
+            category: discovery.category,
+          },
+          select: { id: true },
+        });
+        if (!priorSignal)
+          await prisma.personalizationSignal.create({
+            data: {
+              userId: user.id,
+              source: signal.source,
+              category: discovery.category,
+              polarity: signal.polarity,
+              confidence: signal.confidence,
+            },
+          });
+      } else {
         await prisma.savedDiscovery.deleteMany({
           where: { userId: user.id, discoveryId: id },
         });
+        const sameCategorySaves = await prisma.savedDiscovery.count({
+          where: {
+            userId: user.id,
+            discovery: { category: discovery.category },
+          },
+        });
+        if (!sameCategorySaves)
+          await prisma.personalizationSignal.deleteMany({
+            where: {
+              userId: user.id,
+              source: "COMMUNITY_SAVED",
+              category: discovery.category,
+            },
+          });
+      }
     } else {
       const type =
         action === "recommend"

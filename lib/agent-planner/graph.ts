@@ -6,6 +6,7 @@ import { retrieveKnowledge } from "@/lib/rag/retrieve";
 import { prisma } from "@/lib/db";
 import { serverLogger } from "@/lib/observability/server-logger";
 import { toPlannerDiscoveryEvidence } from "@/lib/community/planner-candidates";
+import { loadPlannerPersonalization } from "@/lib/personalization/profile";
 import { createAgentModelProvider } from "./model-provider";
 import { getTravelProviderAdapters } from "@/lib/travel-data/adapters";
 import { createPlannerNodes, type AgentPlannerDependencies } from "./nodes";
@@ -191,6 +192,10 @@ export async function runAgentTripPlanner(
     controller.signal.addEventListener("abort", onAbort, { once: true });
   });
   const taskAttempts = new Map<string, number>();
+  const personalizationCache = new Map<
+    string,
+    ReturnType<typeof loadPlannerPersonalization>
+  >();
   const taskNames = [
     "request_validation",
     "preference_extraction",
@@ -205,6 +210,14 @@ export async function runAgentTripPlanner(
   const travelProviders = getTravelProviderAdapters();
   const dependencies: AgentPlannerDependencies = {
     model: createAgentModelProvider(),
+    getPersonalization: (ownerId) => {
+      let current = personalizationCache.get(ownerId);
+      if (!current) {
+        current = loadPlannerPersonalization(ownerId);
+        personalizationCache.set(ownerId, current);
+      }
+      return current;
+    },
     routing: travelProviders.routing,
     weather: travelProviders.weather,
     retrieve: async (retrievalInput, ownerId, signal) => {

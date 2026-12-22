@@ -29,6 +29,8 @@ async function __route_GET(request: Request) {
       privateKnowledgeDocuments,
       agentRuns,
       analyticsEvents,
+      personalizationProfile,
+      personalizationSignals,
     ] = await Promise.all([
       prisma.trip.findMany({
         where: { userId: user.id },
@@ -127,6 +129,22 @@ async function __route_GET(request: Request) {
         },
         orderBy: { createdAt: "asc" },
       }),
+      prisma.personalizationProfile.findUnique({
+        where: { userId: user.id },
+        select: { profile: true, createdAt: true, updatedAt: true },
+      }),
+      prisma.personalizationSignal.findMany({
+        where: { userId: user.id },
+        select: {
+          source: true,
+          category: true,
+          polarity: true,
+          confidence: true,
+          occurredAt: true,
+          sourceTripId: true,
+        },
+        orderBy: { occurredAt: "asc" },
+      }),
     ]);
 
     const payload = {
@@ -176,11 +194,17 @@ async function __route_GET(request: Request) {
       privateKnowledgeDocuments,
       aiRunMetadata: agentRuns,
       analyticsEvents,
+      personalization: {
+        profile: personalizationProfile?.profile ?? null,
+        profileCreatedAt: personalizationProfile?.createdAt ?? null,
+        profileUpdatedAt: personalizationProfile?.updatedAt ?? null,
+        feedbackSignals: personalizationSignals,
+      },
       excluded: [
         "authentication credentials",
         "provider secrets",
         "shared-link token hashes",
-        "embedding vectors",
+        "private embedding vectors (regenerable from explicitly supplied profile interests)",
       ],
     };
     return new Response(JSON.stringify(payload, null, 2), {

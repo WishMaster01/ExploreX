@@ -13,6 +13,7 @@ vi.mock("@/lib/db", () => ({
       deleteMany: vi.fn(),
       updateMany: vi.fn(),
     },
+    personalizationSignal: { deleteMany: vi.fn(), createMany: vi.fn() },
   },
 }));
 vi.mock("@/lib/observability/server-logger", () => ({
@@ -73,6 +74,7 @@ describe("trip route security", () => {
   });
 
   it("does not update a trip owned by another user", async () => {
+    findFirst.mockResolvedValueOnce(null);
     const response = await PATCH(
       new Request("https://explorex.test/api/trips", {
         method: "PATCH",
@@ -81,10 +83,11 @@ describe("trip route security", () => {
       }),
     );
     expect(response.status).toBe(404);
-    expect(updateMany).toHaveBeenCalledWith({
+    expect(findFirst).toHaveBeenCalledWith({
       where: { id: "trip-b", userId: "user-a" },
-      data: { isFavorite: true },
+      select: { isFavorite: true, plan: true },
     });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it("rejects unauthenticated requests before querying trip data", async () => {

@@ -5,6 +5,7 @@ import { AccountDeletion } from "./AccountDeletion";
 import { DataExportButton } from "./DataExportButton";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { NotificationPreferencesForm } from "@/components/notifications/NotificationPreferencesForm";
+import { PersonalizationProfileSettings } from "@/components/travel/PersonalizationProfileSettings";
 
 export const metadata: Metadata = {
   title: "Profile and settings | ExploreX",
@@ -42,6 +43,9 @@ export default function SettingsPage() {
             <UserProfile />
           </section>
           <TravelPreferencesSettings />
+        </div>
+        <div className="mt-6">
+          <PersonalizationProfileSettings />
         </div>
         <div className="mt-6 grid gap-6 lg:grid-cols-2">
           <NotificationPreferencesForm />

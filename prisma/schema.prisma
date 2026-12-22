@@ -111,6 +111,14 @@ enum DiscoverySignalType {
   VISIT_REPORTED
 }
 
+enum PersonalizationSignalSource {
+  EXPLICIT_RATING
+  RECOMMENDATION_DISMISSED
+  COMPLETED_TRIP_FEEDBACK
+  SAVED_TRIP
+  COMMUNITY_SAVED
+}
+
 model User {
   id           String   @id @default(cuid())
   clerkUserId  String?  @unique
@@ -140,6 +148,9 @@ model User {
   communityTripFeedback CommunityTripFeedback[]
   backgroundJobs BackgroundJob[]
   notifications Notification[]
+  personalizationProfile PersonalizationProfile?
+  preferenceEmbedding UserPreferenceEmbedding?
+  personalizationSignals PersonalizationSignal[]
 
   @@map("users")
 }
@@ -272,6 +283,7 @@ model Trip {
   reminders      Reminder[]
   discoveryFeedback DiscoveryFeedback[]
   communityTripFeedback CommunityTripFeedback[]
+  personalizationSignals PersonalizationSignal[]
 
   @@unique([userId, planHash])
   // Supports the composite reminder FK that enforces matching trip ownership.
@@ -283,6 +295,52 @@ model Trip {
   @@index([userId, durationDays])
   @@index([userId, destination])
   @@map("trips")
+}
+
+model PersonalizationProfile {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  profile   Json     @default("{}") @db.JsonB
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("personalization_profiles")
+}
+
+model UserPreferenceEmbedding {
+  id                String   @id @default(cuid())
+  userId            String   @unique
+  sourceEntity       String   @default("travel-preference-profile")
+  contentHash       String   @db.VarChar(64)
+  provider          String   @db.VarChar(80)
+  model             String   @db.VarChar(120)
+  embeddingDimension Int
+  privacyScope      String   @default("USER_PRIVATE") @db.VarChar(40)
+  generatedAt       DateTime @db.Timestamptz(3)
+  embedding         Unsupported("vector(1536)")?
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([model, embeddingDimension])
+  @@map("user_preference_embeddings")
+}
+
+model PersonalizationSignal {
+  id          String                     @id @default(cuid())
+  userId      String
+  sourceTripId String?
+  source      PersonalizationSignalSource
+  category    String                     @db.VarChar(60)
+  polarity    Float
+  confidence  Float
+  occurredAt  DateTime                   @default(now()) @db.Timestamptz(3)
+  user        User                       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceTrip  Trip?                      @relation(fields: [sourceTripId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredAt(sort: Desc)])
+  @@index([userId, category, occurredAt(sort: Desc)])
+  @@unique([userId, sourceTripId, category, source])
+  @@map("personalization_signals")
 }
 
 model Reminder {

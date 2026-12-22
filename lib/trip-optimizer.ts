@@ -19,6 +19,7 @@ import {
 import { scheduleFeasibleActivities } from "./algorithms/scheduling/itinerary-scheduler";
 import { groupNearbyPlaces } from "./algorithms/geography/group-nearby";
 import type { ValidTripInfo } from "./domain/schemas";
+import type { PersonalizationProfile } from "./domain/personalization";
 
 function durationDays(value: string): number {
   return Math.max(1, Math.min(365, Number(value.match(/\d+/)?.[0] ?? 1)));
@@ -134,6 +135,7 @@ export function optimizeTripPlan(
     requiredActivityNames?: string[];
     budgetCeiling?: number;
     accessibilityNeeds?: string[];
+    personalization?: PersonalizationProfile;
   } = {},
 ): ValidTripInfo {
   const dateDays =
@@ -151,6 +153,32 @@ export function optimizeTripPlan(
   const budgetAmount = parseMoneyForCurrency(trip.budget, trip.currency_code);
   const currencyCode =
     trip.currency_code ?? budgetAmount.currencyCode ?? undefined;
+  const personalization = constraints.personalization;
+  let fractionDigits = 2;
+  if (personalization) {
+    try {
+      fractionDigits =
+        new Intl.NumberFormat("en", {
+          style: "currency",
+          currency: personalization.budget.currency,
+        }).resolvedOptions().maximumFractionDigits ?? 2;
+    } catch {
+      // Invalid optional preference currency must never break planning.
+      fractionDigits = 2;
+    }
+  }
+  const profileBudgetMajor =
+    personalization &&
+    (!currencyCode || currencyCode === personalization.budget.currency)
+      ? ((personalization.budget.minimumMinor ??
+          personalization.budget.maximumMinor ??
+          0) +
+          (personalization.budget.maximumMinor ??
+            personalization.budget.minimumMinor ??
+            0)) /
+        2 /
+        10 ** fractionDigits
+      : 0;
   const totalBudget =
     budgetAmount.mismatch || !currencyCode ? 0 : budgetAmount.amount;
   const warnings: string[] = [];
@@ -195,12 +223,22 @@ export function optimizeTripPlan(
           ) / locatedActivities.length,
       }
     : undefined;
-  const hotels = rankHotels(trip.hotels, nightlyBudget, center, {
+  const profileNightlyBudget =
+    totalBudget > 0
+      ? nightlyBudget
+      : profileBudgetMajor > 0
+        ? profileBudgetMajor / days
+        : nightlyBudget;
+  const profileIsFamily = personalization?.groupComposition === "family";
+  const hotels = rankHotels(trip.hotels, profileNightlyBudget, center, {
     clusterLabel: "your planned activities",
-    currencyCode,
-    amenities: /family|group/i.test(trip.group_size)
-      ? ["family", "breakfast", "wifi"]
-      : [],
+    currencyCode: currencyCode ?? personalization?.budget.currency,
+    amenities: [
+      ...(/family|group/i.test(trip.group_size) || profileIsFamily
+        ? ["family", "breakfast", "wifi"]
+        : []),
+      ...(personalization?.accommodationPreferences ?? []),
+    ],
   });
   const restaurantRanks = rankRestaurants(
     (trip.restaurants ?? []).map((restaurant) => {
@@ -230,11 +268,18 @@ export function optimizeTripPlan(
       };
     }),
     {
-      currencyCode,
+      currencyCode: currencyCode ?? personalization?.budget.currency,
       cuisine: trip.cuisine_preferences,
-      dietary: trip.dietary_preferences,
+      dietary: trip.dietary_preferences?.length
+        ? trip.dietary_preferences
+        : personalization?.dietaryPreferences,
       mealType: trip.preferred_meal_type,
-      budget: allocation.food / (days * partySize(trip.group_size)),
+      budget:
+        totalBudget > 0
+          ? allocation.food / (days * partySize(trip.group_size))
+          : profileBudgetMajor > 0
+            ? (profileBudgetMajor * 0.3) / (days * partySize(trip.group_size))
+            : 0,
       maxDistanceKm:
         trip.walking_tolerance === "low"
           ? 2

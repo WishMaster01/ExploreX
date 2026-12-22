@@ -120,6 +120,26 @@ async function queryRows(
     : mapped;
 }
 
+/** A profile vector is selected only with the authenticated local user ID. */
+async function loadPrivateProfileVector(ownerId: string, model: string) {
+  const result = await getPool().query<{ embedding: string | null }>(
+    `SELECT embedding::text AS embedding
+       FROM user_preference_embeddings
+      WHERE "userId" = $1
+        AND "model" = $2
+        AND "embeddingDimension" = 1536
+        AND "privacyScope" = 'USER_PRIVATE'
+        AND embedding IS NOT NULL`,
+    [ownerId, model],
+  );
+  const raw = result.rows[0]?.embedding;
+  if (!raw) return null;
+  const vector = raw.slice(1, -1).split(",").map(Number);
+  return vector.length === 1536 && vector.every(Number.isFinite)
+    ? vector
+    : null;
+}
+
 function oneChunkPerDocument(rows: ReturnType<typeof mapRows>) {
   const seen = new Set<string>();
   return rows.flatMap((row) => {
@@ -141,6 +161,10 @@ export async function retrieveKnowledge(
     throw new Error("Destination ID is required for travel evidence retrieval");
   const environment = getServerEnvironment();
   let semantic: ReturnType<typeof mapRows> = [];
+  let profileSemantic: ReturnType<typeof mapRows> = [];
+  let profileEmbeddingStatus: "used" | "unavailable" | "not_requested" = ownerId
+    ? "unavailable"
+    : "not_requested";
   let semanticStatus: "available" | "disabled" | "failed" = "disabled";
   let embeddingTokens: number | null = null;
   let embeddingCostUsd: number | null = null;
@@ -164,6 +188,25 @@ export async function retrieveKnowledge(
         "semantic",
         embedding.vectors[0],
       );
+      if (ownerId) {
+        try {
+          const profileVector = await loadPrivateProfileVector(
+            ownerId,
+            environment.RAG_EMBEDDING_MODEL,
+          );
+          if (profileVector) {
+            profileSemantic = await queryRows(
+              query,
+              ownerId,
+              "semantic",
+              profileVector,
+            );
+            profileEmbeddingStatus = "used";
+          }
+        } catch {
+          profileEmbeddingStatus = "unavailable";
+        }
+      }
       semanticStatus = "available";
       embeddingTokens = embedding.promptTokens;
       embeddingCostUsd = embedding.estimatedCostUsd;
@@ -182,6 +225,7 @@ export async function retrieveKnowledge(
   const fused = reciprocalRankFusion([
     oneChunkPerDocument(semantic),
     oneChunkPerDocument(keyword),
+    oneChunkPerDocument(profileSemantic),
   ]);
   const trustRank: Record<string, number> = {
     VERIFIED: 6,
@@ -210,6 +254,7 @@ export async function retrieveKnowledge(
   serverLogger.info("rag.retrieval", {
     resultCount: evidence.length,
     semanticStatus,
+    profileEmbeddingStatus,
     keywordResultCount: keyword.length,
     embeddingTokens,
     embeddingCostUsd,

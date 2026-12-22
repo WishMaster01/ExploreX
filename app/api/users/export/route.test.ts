@@ -17,6 +17,8 @@ vi.mock("@/lib/db", () => ({
     communityTripFeedback: { findMany: vi.fn().mockResolvedValue([]) },
     knowledgeDocument: { findMany: vi.fn().mockResolvedValue([]) },
     agentRun: { findMany: vi.fn().mockResolvedValue([]) },
+    personalizationProfile: { findUnique: vi.fn().mockResolvedValue(null) },
+    personalizationSignal: { findMany: vi.fn().mockResolvedValue([]) },
   },
 }));
 vi.mock("@/lib/observability/server-logger", () => ({
